@@ -4,6 +4,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
+import { ToastProvider } from "@/components/layout/toast-provider";
 
 import "./globals.css";
 
@@ -44,6 +45,7 @@ export default function RootLayout({
         </main>
 
         <SiteFooter />
+        <ToastProvider />
       </body>
     </html>
   );
