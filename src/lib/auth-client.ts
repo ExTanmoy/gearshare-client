@@ -1,5 +1,18 @@
-import { createAuthClient } from "better-auth/react"
+import { createAuthClient } from "better-auth/react";
+import { jwtClient } from "better-auth/client/plugins";
+import { inferAdditionalFields } from "better-auth/client/plugins";
+import type { auth } from "@/lib/auth";
+
+const authBaseUrl = (
+  process.env.NEXT_PUBLIC_APP_URL?.trim() ||
+  (typeof window !== "undefined"
+    ? window.location.origin
+    : "http://localhost:3000")
+).replace(/\/$/, "");
+
 export const authClient = createAuthClient({
-    /** The base URL of the server (optional if you're using the same domain) */
-    baseURL: process.env.BETTER_AUTH_URL
-})
+  baseURL: authBaseUrl,
+  plugins: [inferAdditionalFields<typeof auth>(), jwtClient()],
+});
+
+export const { signIn, signUp, signOut, useSession } = authClient;
