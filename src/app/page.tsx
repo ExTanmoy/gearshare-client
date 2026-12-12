@@ -1,15 +1,5 @@
-import { HomeHero } from "@/components/home/home-hero";
-import {
-  HomeBenefits,
-  HomeCategories,
-} from "@/components/home/home-discovery";
+import { HomePage } from "@/components/home/home-page";
 
 export default function Page() {
-  return (
-    <>
-      <HomeHero />
-      <HomeCategories />
-      <HomeBenefits />
-    </>
-  );
+  return <HomePage />;
 }
