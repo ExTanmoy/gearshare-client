@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, CreditCard, ShieldCheck, WalletCards } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useSession } from "@/lib/auth-client";
+import { useSession, authClient } from "@/lib/auth-client";
 import { apiFetch, formatDate, formatMoney, titleCase } from "@/lib/api";
 import { toast } from "@/lib/toast";
 
@@ -20,26 +20,94 @@ type Booking = {
   bookingStatus: string;
 };
 
-export default function PaymentPlaceholderPage() {
+export default function PaymentPage() {
   const params = useParams<{ bookingId: string }>();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { data: session, isPending } = useSession();
+
   const [booking, setBooking] = useState<Booking | null>(null);
   const [loading, setLoading] = useState(true);
+  const [paying, setPaying] = useState(false);
+
+  const loadBooking = useCallback(async () => {
+    const result = await apiFetch<{ booking: Booking }>(
+      `/api/customer/rentals/${params.bookingId}`,
+    );
+    setBooking(result.booking);
+  }, [params.bookingId]);
 
   useEffect(() => {
     if (isPending || !session) return;
-    apiFetch<{ booking: Booking }>(`/api/customer/rentals/${params.bookingId}`)
-      .then((result) => setBooking(result.booking))
-      .catch((error) =>
+
+    const paid = searchParams.get("paid");
+    const sessionId = searchParams.get("session_id");
+    const canceled = searchParams.get("canceled");
+
+    if (canceled === "true") {
+      toast.error("Payment was canceled.");
+    }
+
+    const run = async () => {
+      try {
+        if (paid === "true" && sessionId) {
+          await apiFetch(`/api/payments/confirm`, {
+            method: "POST",
+            body:{
+              bookingId: params.bookingId,
+              sessionId,
+            },
+          });
+          toast.success("Payment completed!");
+        }
+        await loadBooking();
+      } catch (error) {
         toast.error(
           error instanceof Error
             ? error.message
-            : "Could not load rental request.",
-        ),
-      )
-      .finally(() => setLoading(false));
-  }, [isPending, session, params.bookingId]);
+            : "Could not load or confirm payment.",
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    run();
+  }, [isPending, session, params.bookingId, searchParams, loadBooking]);
+
+
+  const handlePayNow = async () => {
+  if (!booking) return;
+  try {
+    setPaying(true);
+
+    const { data: tokenData, error: tokenError } = await authClient.token();
+    if (tokenError || !tokenData?.token) {
+      throw new Error("Your session expired. Please sign in again.");
+    }
+
+    const res = await fetch("/api/checkout_sessions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${tokenData.token}`,
+      },
+      body: JSON.stringify({ bookingId: booking.id }),
+    });
+
+    const data: { url?: string; error?: string } = await res.json();
+    if (!res.ok || !data.url) {
+      throw new Error(data.error || "Could not start checkout.");
+    }
+
+    window.location.href = data.url;
+  } catch (error) {
+    toast.error(
+      error instanceof Error ? error.message : "Payment failed to start.",
+    );
+    setPaying(false);
+  }
+};
 
   if (isPending || (session && loading))
     return (
@@ -88,6 +156,8 @@ export default function PaymentPlaceholderPage() {
       </div>
     );
 
+  const isPaid = booking.paymentStatus === "paid";
+
   return (
     <main className="bg-paper py-16 sm:py-24">
       <div className="container-shell max-w-3xl">
@@ -103,14 +173,15 @@ export default function PaymentPlaceholderPage() {
               <WalletCards size={23} />
             </span>
             <p className="eyebrow mt-6 text-lime">
-              Payment step · Integration placeholder
+              Payment step · Test checkout
             </p>
             <h1 className="mt-2 font-heading text-3xl font-extrabold tracking-[-0.06em] sm:text-4xl">
-              Your booking is saved.
+              {isPaid ? "Payment received." : "Complete your rental payment."}
             </h1>
             <p className="mt-3 max-w-lg text-sm leading-7 text-white/65">
-              Your rental request has been recorded. Online checkout is not
-              enabled in this build, so no money has been charged.
+              {isPaid
+                ? "Your payment has been recorded for this rental request."
+                : "Proceed to Stripe test checkout to complete payment for your booking."}
             </p>
           </div>
           <div className="p-7 sm:p-10">
@@ -159,22 +230,26 @@ export default function PaymentPlaceholderPage() {
                 </span>
                 <div>
                   <h3 className="text-sm font-extrabold text-forest">
-                    Payment gateway will be connected here
+                    Stripe Test Mode Checkout
                   </h3>
                   <p className="mt-2 text-xs leading-6 text-muted-foreground">
-                    Stripe has intentionally been left out. The booking and
-                    payment placeholder records already exist. Implement the
-                    checkout session and verified webhook in{" "}
-                    <code>POST /api/payments/checkout</code> when you are ready.
+                    Use test card details on the Stripe checkout page to test
+                    successful payment.
                   </p>
                 </div>
               </div>
             </div>
             <Button
-              disabled
-              className="btn-dark mt-6 h-12 w-full rounded-xl opacity-65"
+              onClick={handlePayNow}
+              disabled={paying || isPaid}
+              className="btn-dark mt-6 h-12 w-full rounded-xl disabled:opacity-65"
             >
-              <CreditCard size={16} /> Online payment is not available yet
+              <CreditCard size={16} />
+              {isPaid
+                ? "Already Paid"
+                : paying
+                  ? "Redirecting to Stripe..."
+                  : "Pay with Stripe"}
             </Button>
             <Link
               href="/dashboard/customer/rentals"

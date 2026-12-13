@@ -29,7 +29,11 @@ export function SiteHeader() {
   return (
     <header className="site-header sticky top-0 z-50">
       <div className="container-shell flex h-[76px] items-center justify-between gap-5">
-        <Link href="/" className="brand-lockup" aria-label="Gearshare home">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-3"
+          aria-label="Gearshare home"
+        >
           <span className="brand-mark">
             <Package size={21} strokeWidth={2.4} />
           </span>
