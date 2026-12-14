@@ -338,12 +338,47 @@ export function HomePage() {
               See all equipment <ArrowRight size={16} />
             </Link>
           </div>
+
           {featured.length ? (
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <motion.div
+              className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+              initial="hidden"
+              whileInView="visible"
+              viewport={{
+                once: true,
+                amount: 0.15,
+              }}
+              variants={{
+                hidden: {},
+                visible: {
+                  transition: {
+                    staggerChildren: 0.1,
+                  },
+                },
+              }}
+            >
               {featured.slice(0, 6).map((item, index) => (
-                <EquipmentCard key={item.id} item={item} index={index} />
+                <motion.div
+                  key={item.id}
+                  variants={{
+                    hidden: {
+                      opacity: 0,
+                      y: 24,
+                    },
+                    visible: {
+                      opacity: 1,
+                      y: 0,
+                    },
+                  }}
+                  transition={{
+                    duration: 0.45,
+                    ease: "easeOut",
+                  }}
+                >
+                  <EquipmentCard item={item} index={index} />
+                </motion.div>
               ))}
-            </div>
+            </motion.div>
           ) : (
             <div className="rounded-3xl border border-dashed border-ink/20 bg-white/70 px-6 py-12 text-center">
               <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-lime/50 text-forest">
