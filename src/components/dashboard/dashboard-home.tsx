@@ -118,8 +118,6 @@ export function DashboardHome() {
   if (!session) return null;
   const ownerChart = analytics.monthlyEarnings || [];
   const adminChart = analytics.monthlyBookings || [];
-  const chartData = role === "owner" ? ownerChart : adminChart;
-  const dataKey = role === "owner" ? "earnings" : "bookings";
 
   return (
     <div className="space-y-8">
@@ -200,11 +198,11 @@ export function DashboardHome() {
                 This year
               </span>
             </div>
-            <div className="h-[280px]">
-              {chartData.length ? (
+            <div className="h-70">
+              {adminChart.length ? (
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
-                    data={chartData}
+                    data={adminChart}
                     margin={{ top: 5, right: 5, left: -25, bottom: 0 }}
                   >
                     <CartesianGrid
@@ -226,7 +224,7 @@ export function DashboardHome() {
                     />
                     <Tooltip cursor={{ fill: "#eef1e5" }} />
                     <Bar
-                      dataKey={dataKey}
+                      dataKey="bookings"
                       fill="#4c6849"
                       radius={[7, 7, 0, 0]}
                     />
@@ -288,7 +286,7 @@ export function DashboardHome() {
                 This year · BDT
               </span>
             </div>
-            <div className="h-[280px]">
+            <div className="h-70">
               {ownerChart.length ? (
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
