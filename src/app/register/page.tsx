@@ -45,7 +45,6 @@ export default function RegisterPage() {
         password,
         image: image || undefined,
       });
-      console.log(result);
 
       if (result.error)
         return toast.error(

@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+
 import { Filter, Search, SlidersHorizontal, X } from "lucide-react";
 import {
   EquipmentCard,
@@ -23,53 +25,95 @@ const categoryOptions = [
 ];
 
 export default function EquipmentListingPage() {
-  const [items, setItems] = useState<EquipmentItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("all");
-  useEffect(() => {
-    const initial = new URLSearchParams(window.location.search).get("category");
-    if (initial) setCategory(initial);
-  }, []);
-  const [rentalType, setRentalType] = useState("all");
-  const [sort, setSort] = useState("recent");
-  const [minPrice, setMinPrice] = useState("");
-  const [maxPrice, setMaxPrice] = useState("");
-  const [available, setAvailable] = useState(false);
-  const [page, setPage] = useState(1);
-  const [pages, setPages] = useState(1);
-  const [total, setTotal] = useState(0);
+  return (
+    <Suspense
+      fallback={
+        <div className="container-shell py-20 text-center">
+          Loading equipment...
+        </div>
+      }
+    >
+      <EquipmentListingContent />
+    </Suspense>
+  );
+}  
 
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    const query = new URLSearchParams({ page: String(page), limit: "9", sort });
-    if (search.trim()) query.set("search", search.trim());
-    if (category !== "all") query.set("category", category);
-    if (rentalType !== "all") query.set("rentalType", rentalType);
-    if (minPrice) query.set("minPrice", minPrice);
-    if (maxPrice) query.set("maxPrice", maxPrice);
-    if (available) query.set("available", "true");
-    apiFetch<ListingResponse>(`/api/equipment?${query.toString()}`, {
-      authenticated: false,
+
+function EquipmentListingContent() {
+  const searchParams = useSearchParams();
+  const [items, setItems] = useState<EquipmentItem[]>([]);
+  const [loadedQuery, setLoadedQuery] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+ 
+  const [category, setCategory] = useState(
+  () => searchParams.get("category") || "all",
+);
+
+// Rental filter
+const [rentalType, setRentalType] = useState("all");
+
+// Sorting
+const [sort, setSort] = useState("recent");
+
+// Price filters
+const [minPrice, setMinPrice] = useState("");
+const [maxPrice, setMaxPrice] = useState("");
+
+// Availability filter
+const [available, setAvailable] = useState(false);
+
+// Pagination
+const [page, setPage] = useState(1);
+const [pages, setPages] = useState(1);
+const [total, setTotal] = useState(0);
+
+
+
+  const query = new URLSearchParams({
+  page: String(page),
+  limit: "9",
+  sort,
+});
+
+if (search.trim()) query.set("search", search.trim());
+if (category !== "all") query.set("category", category);
+if (rentalType !== "all") query.set("rentalType", rentalType);
+if (minPrice) query.set("minPrice", minPrice);
+if (maxPrice) query.set("maxPrice", maxPrice);
+if (available) query.set("available", "true");
+
+const queryString = query.toString();
+
+const loading = loadedQuery !== queryString;
+
+ useEffect(() => {
+  let cancelled = false;
+
+  apiFetch<ListingResponse>(`/api/equipment?${queryString}`, {
+    authenticated: false,
+  })
+    .then((result) => {
+      if (!cancelled) {
+        setItems(result.items || []);
+        setPages(result.pagination?.pages || 1);
+        setTotal(result.pagination?.total || 0);
+      }
     })
-      .then((result) => {
-        if (!cancelled) {
-          setItems(result.items || []);
-          setPages(result.pagination?.pages || 1);
-          setTotal(result.pagination?.total || 0);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setItems([]);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [search, category, rentalType, sort, minPrice, maxPrice, available, page]);
+    .catch(() => {
+      if (!cancelled) {
+        setItems([]);
+      }
+    })
+    .finally(() => {
+      if (!cancelled) {
+        setLoadedQuery(queryString);
+      }
+    });
+
+  return () => {
+    cancelled = true;
+  };
+}, [queryString]);
 
   function resetFilters() {
     setSearch("");
@@ -95,7 +139,7 @@ export default function EquipmentListingPage() {
             project, schedule and budget.
           </p>
         </div>
-        <div className="absolute -right-20 -top-56 size-[520px] rounded-full border-[80px] border-white/[0.04]" />
+        <div className="absolute -right-20 -top-56 size-130 rounded-full border-80 border-white/4" />
       </section>
       <section className="container-shell -mt-6 relative z-20">
         <div className="rounded-2xl border border-ink/5 bg-white p-4 shadow-card sm:p-6">
@@ -206,7 +250,7 @@ export default function EquipmentListingPage() {
         <div className="mb-7 flex items-end justify-between">
           <div>
             <p className="eyebrow text-olive">Browse the collection</p>
-            <h2 className="mt-2 font-heading text-2xl font-extrabold tracking-[-0.05em]">
+            <h2 className="mt-2 font-heading text-2xl font-extrabold tracking-tighter">
               {total} pieces of gear{" "}
               <span className="text-muted-foreground">to explore</span>
             </h2>
@@ -220,7 +264,7 @@ export default function EquipmentListingPage() {
             {Array.from({ length: 6 }).map((_, index) => (
               <div
                 key={index}
-                className="h-[370px] animate-pulse rounded-2xl bg-sand"
+                className="h-92.5 animate-pulse rounded-2xl bg-sand"
               />
             ))}
           </div>
