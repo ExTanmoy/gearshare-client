@@ -94,7 +94,7 @@ export default function EquipmentDetailsPage() {
           notes,
         },
       });
-      toast.success("Rental request saved. Payment is not enabled yet.");
+      toast.success("Rental request created. Redirecting to payment...");
       setBookingOpen(false);
       router.push(`/payment/${result.booking.id}`);
     } catch (error) {
@@ -361,8 +361,8 @@ export default function EquipmentDetailsPage() {
                   {formatMoney(estimate)}
                 </p>
                 <p className="mt-2 text-[10px] leading-5 text-white/50">
-                  Payment is not enabled in this build. The request will be
-                  saved with a payment placeholder.
+                  You will be redirected to Stripe Checkout to complete
+your rental payment securely.
                 </p>
               </div>
               <Button

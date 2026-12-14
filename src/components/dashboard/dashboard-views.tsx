@@ -461,7 +461,7 @@ export function OwnerEquipmentView() {
           {items.map((item) => (
             <tr key={item.id}>
               <td>
-                <div className="flex min-w-[220px] items-center gap-3">
+                <div className="flex min-w-55 items-center gap-3">
                   <div className="relative size-12 shrink-0 overflow-hidden rounded-xl bg-sand">
                     <Image
                       src={item.image}
@@ -545,7 +545,7 @@ function Modal({
 }) {
   return (
     <div
-      className="fixed inset-0 z-[90] flex items-center justify-center bg-forest/60 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-90 flex items-center justify-center bg-forest/60 p-4 backdrop-blur-sm"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -621,7 +621,7 @@ export function CustomerRentalsView() {
           {items.map((item) => (
             <tr key={item.id}>
               <td>
-                <p className="min-w-[145px] font-bold text-ink">
+                <p className="min-w-36.25 font-bold text-ink">
                   {item.equipmentName}
                 </p>
                 <p className="mt-1 text-[10px] text-muted-foreground">
@@ -640,7 +640,7 @@ export function CustomerRentalsView() {
                 <StatusPill status={item.bookingStatus} />
               </td>
               <td>
-                <div className="flex min-w-[110px] flex-col items-start gap-2">
+                <div className="flex min-w-27.5 flex-col items-start gap-2">
                   <Link
                     href={`/payment/${item.id}`}
                     className="text-xs font-bold text-forest hover:underline"
@@ -661,14 +661,6 @@ export function CustomerRentalsView() {
           ))}
         </tbody>
       </TableFrame>
-      <div className="mt-5 rounded-2xl border border-ink/10 bg-white p-5">
-        <p className="text-xs font-extrabold text-ink">Payment status note</p>
-        <p className="mt-1 text-xs leading-6 text-muted-foreground">
-          Online payments are intentionally disabled in this version. Rental
-          requests are saved with a <strong>Not configured</strong> payment
-          status until a payment gateway is integrated.
-        </p>
-      </div>
     </>
   );
 }
@@ -727,7 +719,7 @@ export function FavoritesView() {
           {items.map(({ id, equipment }) => (
             <tr key={id}>
               <td>
-                <div className="flex min-w-[210px] items-center gap-3">
+                <div className="flex min-w-52.5 items-center gap-3">
                   <div className="relative size-12 overflow-hidden rounded-xl bg-sand">
                     <Image
                       src={equipment.image}
@@ -836,14 +828,14 @@ export function OwnerRentalsView() {
           {items.map((item) => (
             <tr key={item.id}>
               <td>
-                <p className="min-w-[130px] font-bold text-ink">
+                <p className="min-w-32.5 font-bold text-ink">
                   {item.customer?.name || "Customer"}
                 </p>
                 <p className="text-[10px] text-muted-foreground">
                   {item.customer?.email}
                 </p>
               </td>
-              <td className="min-w-[130px]">{item.equipmentName}</td>
+              <td className="min-w-32.5">{item.equipmentName}</td>
               <td className="whitespace-nowrap">
                 {formatDate(item.startDate)} – {formatDate(item.endDate)}
               </td>
@@ -858,7 +850,7 @@ export function OwnerRentalsView() {
               <td>
                 <select
                   aria-label="Update rental status"
-                  className="mini-filter min-w-[125px]"
+                  className="mini-filter min-w-31.25"
                   value={item.bookingStatus}
                   onChange={(e) => update(item.id, e.target.value)}
                 >
@@ -961,7 +953,7 @@ export function AdminUsersView() {
           {visible.map((user) => (
             <tr key={user.id}>
               <td>
-                <div className="flex min-w-[220px] items-center gap-3">
+                <div className="flex min-w-55 items-center gap-3">
                   <div className="relative grid size-10 place-items-center overflow-hidden rounded-full bg-sand text-xs font-extrabold text-forest">
                     {user.image ? (
                       <Image
@@ -988,7 +980,7 @@ export function AdminUsersView() {
               <td>
                 <select
                   aria-label="Change member role"
-                  className="mini-filter min-w-[120px]"
+                  className="mini-filter min-w-30"
                   value={user.role}
                   onChange={(e) => setRole(user.id, e.target.value)}
                 >
@@ -1130,7 +1122,7 @@ export function AdminEquipmentView() {
           {visible.map((item) => (
             <tr key={item.id}>
               <td>
-                <div className="flex min-w-[205px] items-center gap-3">
+                <div className="flex min-w-51.25 items-center gap-3">
                   <div className="relative size-11 overflow-hidden rounded-xl bg-sand">
                     <Image
                       src={item.image}
@@ -1289,15 +1281,15 @@ export function AdminRentalsView() {
           {visible.map((item) => (
             <tr key={item.id}>
               <td>
-                <p className="min-w-[120px] font-bold">
+                <p className="min-w-30 font-bold">
                   {item.customer?.name || "Customer"}
                 </p>
                 <p className="text-[10px] text-muted-foreground">
                   {item.customer?.email}
                 </p>
               </td>
-              <td className="min-w-[120px]">{item.owner?.name || "Owner"}</td>
-              <td className="min-w-[140px] font-bold">{item.equipmentName}</td>
+              <td className="min-w-30">{item.owner?.name || "Owner"}</td>
+              <td className="min-w-35 font-bold">{item.equipmentName}</td>
               <td className="whitespace-nowrap">
                 {formatDate(item.startDate)} – {formatDate(item.endDate)}
               </td>
@@ -1311,7 +1303,7 @@ export function AdminRentalsView() {
               <td>
                 <select
                   aria-label="Manage rental status"
-                  className="mini-filter min-w-[125px]"
+                  className="mini-filter min-w-31.25"
                   value={item.bookingStatus}
                   onChange={(e) => update(item.id, e.target.value)}
                 >

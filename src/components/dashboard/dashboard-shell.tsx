@@ -142,7 +142,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             );
           })}
         </nav>
-        <div className="mt-10 rounded-2xl border border-white/10 bg-white/[0.05] p-4">
+        <div className="mt-10 rounded-2xl border border-white/10 bg-white/5 p-4">
           <div className="flex size-9 items-center justify-center rounded-xl bg-lime/20 text-lime">
             <ShieldCheck size={18} />
           </div>
