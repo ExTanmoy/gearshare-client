@@ -86,7 +86,7 @@ export function SiteHeader() {
 
   const dashboardHref =
     role === "admin"
-      ? "/dashboard"
+      ? "/dashboard/admin"
       : role === "owner"
         ? "/dashboard/owner"
         : "/dashboard/customer";

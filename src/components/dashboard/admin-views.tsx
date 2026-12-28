@@ -1,8 +1,33 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import { Check, Pencil, Plus, Search, Star, Trash2, X } from "lucide-react";
+import {
+  Check,
+  CircleDollarSign,
+  ClipboardList,
+  Eye,
+  Package,
+  Pencil,
+  Plus,
+  Search,
+  Star,
+  Store,
+  Trash2,
+  UserCheck,
+  Users,
+  X,
+} from "lucide-react";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import { Button } from "@/components/ui/button";
 import { ImageUploader } from "@/components/ui/image-uploader";
 import { apiFetch, formatDate, formatMoney, titleCase } from "@/lib/api";
@@ -18,19 +43,255 @@ import type {
 } from "@/lib/types";
 import { Field, Modal, PageIntro, StatusPill, TableFrame } from "./shared";
 
+type AdminAnalytics = {
+  totalUsers: number;
+  totalCustomers: number;
+  totalOwners: number;
+  pendingOwners: number;
+  approvedOwners: number;
+  pendingApplications: number;
+  totalCategories: number;
+  totalListings: number;
+  pendingListings: number;
+  listingStatusDistribution: { status: string; count: number }[];
+  totalOrders: number;
+  deliveredOrders: number;
+  totalReviews: number;
+  totalRevenue: number;
+  monthlyRevenue: { month: string; revenue: number }[];
+  monthlyOrders: { month: string; orders: number }[];
+  monthlyListings: { month: string; listings: number }[];
+  ownerApprovalTrends: { month: string; approvals: number }[];
+  popularCategories: { categoryId: string; name: string; listingCount: number; totalViews: number }[];
+};
+
+export function AdminOverviewView() {
+  const [data, setData] = useState<AdminAnalytics | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    apiFetch<{ analytics: AdminAnalytics }>("/api/dashboard/admin")
+      .then((res) => setData(res.analytics))
+      .catch((err) => toast.error(err.message))
+      .finally(() => setLoading(false));
+  }, []);
+
+  if (loading || !data) {
+    return (
+      <div className="space-y-6">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div key={i} className="h-28 animate-pulse rounded-2xl bg-sand" />
+          ))}
+        </div>
+        <div className="h-72 animate-pulse rounded-2xl bg-sand" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-8">
+      <PageIntro
+        eyebrow="Admin dashboard"
+        title="Platform analytics."
+        description="Live marketplace metrics powered by MongoDB aggregation pipelines."
+      />
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="metric-card">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-bold text-muted-foreground">Total Customers</p>
+            <span className="grid size-9 place-items-center rounded-xl bg-lime/40 text-forest"><Users size={18} /></span>
+          </div>
+          <p className="mt-4 font-heading text-3xl font-extrabold">{data.totalCustomers || 0}</p>
+          <p className="mt-1 text-[10px] text-muted-foreground">{data.totalUsers || 0} total accounts</p>
+        </div>
+
+        <div className="metric-card">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-bold text-muted-foreground">Total Owners</p>
+            <span className="grid size-9 place-items-center rounded-xl bg-lime/40 text-forest"><Store size={18} /></span>
+          </div>
+          <p className="mt-4 font-heading text-3xl font-extrabold">{data.totalOwners || 0}</p>
+          <p className="mt-1 text-[10px] text-muted-foreground">Seller accounts</p>
+        </div>
+
+        <div className="metric-card">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-bold text-muted-foreground">Pending Owners</p>
+            <span className="grid size-9 place-items-center rounded-xl bg-lime/40 text-forest"><UserCheck size={18} /></span>
+          </div>
+          <p className="mt-4 font-heading text-3xl font-extrabold">{data.pendingOwners || 0}</p>
+          <p className="mt-1 text-[10px] text-muted-foreground">{data.pendingApplications || 0} open applications</p>
+        </div>
+
+        <div className="metric-card">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-bold text-muted-foreground">Approved Owners</p>
+            <span className="grid size-9 place-items-center rounded-xl bg-lime/40 text-forest"><Check size={18} /></span>
+          </div>
+          <p className="mt-4 font-heading text-3xl font-extrabold">{data.approvedOwners || 0}</p>
+          <p className="mt-1 text-[10px] text-muted-foreground">Verified sellers</p>
+        </div>
+
+        <div className="metric-card">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-bold text-muted-foreground">Total Listings</p>
+            <span className="grid size-9 place-items-center rounded-xl bg-lime/40 text-forest"><Package size={18} /></span>
+          </div>
+          <p className="mt-4 font-heading text-3xl font-extrabold">{data.totalListings || 0}</p>
+          <p className="mt-1 text-[10px] text-muted-foreground">{data.pendingListings || 0} pending moderation</p>
+        </div>
+
+        <div className="metric-card">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-bold text-muted-foreground">Total Orders</p>
+            <span className="grid size-9 place-items-center rounded-xl bg-lime/40 text-forest"><ClipboardList size={18} /></span>
+          </div>
+          <p className="mt-4 font-heading text-3xl font-extrabold">{data.totalOrders || 0}</p>
+          <p className="mt-1 text-[10px] text-muted-foreground">{data.deliveredOrders || 0} delivered</p>
+        </div>
+
+        <div className="metric-card">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-bold text-muted-foreground">Total Revenue</p>
+            <span className="grid size-9 place-items-center rounded-xl bg-lime/40 text-forest"><CircleDollarSign size={18} /></span>
+          </div>
+          <p className="mt-4 font-heading text-3xl font-extrabold">{formatMoney(data.totalRevenue || 0)}</p>
+          <p className="mt-1 text-[10px] text-muted-foreground">Verified Stripe payments</p>
+        </div>
+
+        <div className="metric-card">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-bold text-muted-foreground">Total Reviews</p>
+            <span className="grid size-9 place-items-center rounded-xl bg-lime/40 text-forest"><Star size={18} /></span>
+          </div>
+          <p className="mt-4 font-heading text-3xl font-extrabold">{data.totalReviews || 0}</p>
+          <p className="mt-1 text-[10px] text-muted-foreground">{data.totalCategories || 0} categories</p>
+        </div>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <div className="chart-card">
+          <p className="eyebrow text-olive">Trends</p>
+          <h2 className="mb-5 mt-1 font-heading text-xl font-extrabold">Monthly order trends</h2>
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={data.monthlyOrders || []}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e8e8df" />
+                <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: "#8b9188", fontSize: 11 }} />
+                <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fill: "#8b9188", fontSize: 11 }} />
+                <Tooltip />
+                <Bar dataKey="orders" fill="#4c6849" radius={[6, 6, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        <div className="chart-card">
+          <p className="eyebrow text-olive">Catalog growth</p>
+          <h2 className="mb-5 mt-1 font-heading text-xl font-extrabold">Monthly listing trends</h2>
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={data.monthlyListings || []}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e8e8df" />
+                <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: "#8b9188", fontSize: 11 }} />
+                <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fill: "#8b9188", fontSize: 11 }} />
+                <Tooltip />
+                <Bar dataKey="listings" fill="#172b23" radius={[6, 6, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        <div className="chart-card">
+          <p className="eyebrow text-olive">Revenue</p>
+          <h2 className="mb-5 mt-1 font-heading text-xl font-extrabold">Monthly revenue (BDT)</h2>
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={data.monthlyRevenue || []}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e8e8df" />
+                <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: "#8b9188", fontSize: 11 }} />
+                <YAxis axisLine={false} tickLine={false} tick={{ fill: "#8b9188", fontSize: 11 }} />
+                <Tooltip formatter={(value) => formatMoney(Number(value))} />
+                <Bar dataKey="revenue" fill="#58734e" radius={[6, 6, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        <div className="chart-card">
+          <p className="eyebrow text-olive">Onboarding</p>
+          <h2 className="mb-5 mt-1 font-heading text-xl font-extrabold">Owner approval trends</h2>
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={data.ownerApprovalTrends || []}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e8e8df" />
+                <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: "#8b9188", fontSize: 11 }} />
+                <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fill: "#8b9188", fontSize: 11 }} />
+                <Tooltip />
+                <Bar dataKey="approvals" fill="#88a65e" radius={[6, 6, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <div className="rounded-2xl border border-ink/10 bg-white p-6">
+          <h2 className="font-heading text-xl font-extrabold">Listing Status Distribution</h2>
+          <div className="mt-5 space-y-3">
+            {data.listingStatusDistribution?.length ? (
+              data.listingStatusDistribution.map((row) => (
+                <div key={row.status} className="flex items-center justify-between rounded-xl bg-sand/60 px-4 py-3 text-xs">
+                  <StatusPill status={row.status} />
+                  <span className="font-extrabold text-ink">{row.count} listing{row.count === 1 ? "" : "s"}</span>
+                </div>
+              ))
+            ) : (
+              <p className="text-sm text-muted-foreground">No listing data yet.</p>
+            )}
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-ink/10 bg-white p-6">
+          <h2 className="font-heading text-xl font-extrabold">Popular Categories</h2>
+          <div className="mt-5 space-y-3">
+            {data.popularCategories?.length ? (
+              data.popularCategories.map((cat) => (
+                <div key={cat.categoryId} className="flex items-center justify-between rounded-xl bg-sand/60 px-4 py-3 text-xs">
+                  <div>
+                    <p className="font-bold text-ink">{cat.name}</p>
+                    <p className="text-[10px] text-muted-foreground">{cat.totalViews} total views</p>
+                  </div>
+                  <span className="font-extrabold text-forest">{cat.listingCount} live</span>
+                </div>
+              ))
+            ) : (
+              <p className="text-sm text-muted-foreground">No category activity yet.</p>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function AdminUsersView() {
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
 
-  const load = useCallback(
-    () =>
-      apiFetch<{ users: UserProfile[] }>("/api/users")
-        .then((res) => setUsers(res.users || []))
-        .catch((err) => toast.error(err.message))
-        .finally(() => setLoading(false)),
-    [],
-  );
+  const load = useCallback(() => {
+    const params = new URLSearchParams();
+    if (search.trim()) params.set("search", search.trim());
+    const qs = params.toString();
+    return apiFetch<{ users: UserProfile[] }>(`/api/users${qs ? `?${qs}` : ""}`)
+      .then((res) => setUsers(res.users || []))
+      .catch((err) => toast.error(err.message))
+      .finally(() => setLoading(false));
+  }, [search]);
 
   useEffect(() => {
     void load();
@@ -62,20 +323,14 @@ export function AdminUsersView() {
     }
   }
 
-  const visible = users.filter((u) =>
-    `${u.name} ${u.email} ${u.businessName || ""}`
-      .toLowerCase()
-      .includes(search.toLowerCase()),
-  );
-
   return (
     <>
       <PageIntro
         eyebrow="Admin workspace"
-        title="Users & owners."
-        description="Manage member roles, owner verification status, and account access."
+        title="Manage users."
+        description="Search accounts by name or email, view details, ban/unban, or promote eligible customers to owner."
       />
-      <div className="mb-4 flex items-center justify-between gap-4">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
         <label className="search-field max-w-sm">
           <Search size={16} />
           <input
@@ -84,11 +339,11 @@ export function AdminUsersView() {
             placeholder="Search name or email…"
           />
         </label>
-        <span className="text-xs text-muted-foreground">{visible.length} users</span>
+        <span className="text-xs text-muted-foreground">{users.length} users</span>
       </div>
       <TableFrame
         loading={loading}
-        count={visible.length}
+        count={users.length}
         empty="No users match this search."
       >
         <thead>
@@ -98,11 +353,11 @@ export function AdminUsersView() {
             <th>Owner status</th>
             <th>Account</th>
             <th>Joined</th>
-            <th>Action</th>
+            <th>Actions</th>
           </tr>
         </thead>
         <tbody>
-          {visible.map((user) => (
+          {users.map((user) => (
             <tr key={user.id}>
               <td>
                 <div className="flex min-w-52 items-center gap-3">
@@ -146,14 +401,196 @@ export function AdminUsersView() {
               </td>
               <td className="whitespace-nowrap">{formatDate(user.createdAt)}</td>
               <td>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedUser(user)}
+                    title="View details"
+                    className="table-icon"
+                  >
+                    <Eye size={15} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => toggleBan(user)}
+                    className={`text-xs font-bold ${
+                      user.isBanned ? "text-olive" : "text-red-600"
+                    }`}
+                  >
+                    {user.isBanned ? "Unban" : "Ban"}
+                  </button>
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </TableFrame>
+
+      {selectedUser && (
+        <Modal
+          title={selectedUser.name}
+          onClose={() => setSelectedUser(null)}
+        >
+          <div className="space-y-4 text-sm">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="rounded-xl bg-sand/60 p-4">
+                <p className="text-[10px] font-bold uppercase text-muted-foreground">Email</p>
+                <p className="mt-1 font-semibold">{selectedUser.email}</p>
+              </div>
+              <div className="rounded-xl bg-sand/60 p-4">
+                <p className="text-[10px] font-bold uppercase text-muted-foreground">Phone</p>
+                <p className="mt-1 font-semibold">{selectedUser.phone || "—"}</p>
+              </div>
+              <div className="rounded-xl bg-sand/60 p-4">
+                <p className="text-[10px] font-bold uppercase text-muted-foreground">Role</p>
+                <p className="mt-1 font-semibold capitalize">{selectedUser.role}</p>
+              </div>
+              <div className="rounded-xl bg-sand/60 p-4">
+                <p className="text-[10px] font-bold uppercase text-muted-foreground">Owner Status</p>
+                <p className="mt-1 font-semibold capitalize">{selectedUser.ownerStatus || "none"}</p>
+              </div>
+            </div>
+            <div className="rounded-xl bg-sand/60 p-4">
+              <p className="text-[10px] font-bold uppercase text-muted-foreground">Address</p>
+              <p className="mt-1 font-semibold">{selectedUser.address || "—"}</p>
+            </div>
+            {selectedUser.role === "customer" && (
+              <Button
+                type="button"
+                onClick={async () => {
+                  await setRole(selectedUser.id, "owner");
+                  setSelectedUser(null);
+                }}
+                className="btn-dark h-11 w-full rounded-xl"
+              >
+                Promote to Approved Owner
+              </Button>
+            )}
+          </div>
+        </Modal>
+      )}
+    </>
+  );
+}
+
+export function AdminOwnersView() {
+  const [owners, setOwners] = useState<UserProfile[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [search, setSearch] = useState("");
+
+  const load = useCallback(() => {
+    const params = new URLSearchParams({ role: "owner" });
+    if (statusFilter !== "all") params.set("ownerStatus", statusFilter);
+    if (search.trim()) params.set("search", search.trim());
+    return apiFetch<{ users: UserProfile[] }>(`/api/users?${params.toString()}`)
+      .then((res) => setOwners(res.users || []))
+      .catch((err) => toast.error(err.message))
+      .finally(() => setLoading(false));
+  }, [statusFilter, search]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function toggleBan(owner: UserProfile) {
+    try {
+      await apiFetch(`/api/users/${owner.id}/status`, {
+        method: "PATCH",
+        body: { isBanned: !owner.isBanned },
+      });
+      toast.success(owner.isBanned ? "Owner restored." : "Owner suspended.");
+      await load();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not update owner.");
+    }
+  }
+
+  return (
+    <>
+      <PageIntro
+        eyebrow="Admin workspace"
+        title="Manage owners."
+        description="Inspect owner accounts, verification status, listing counts, and paid sales revenue."
+        action={
+          <Link
+            href="/dashboard/admin/applications"
+            className="btn-dark inline-flex h-10 items-center gap-2 rounded-full px-5 text-xs font-bold"
+          >
+            <UserCheck size={15} /> Review Applications
+          </Link>
+        }
+      />
+
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2">
+          {["all", "pending", "approved", "rejected"].map((val) => (
+            <button
+              key={val}
+              type="button"
+              onClick={() => setStatusFilter(val)}
+              className={`rounded-full px-4 py-2 text-[11px] font-extrabold capitalize ${
+                statusFilter === val
+                  ? "bg-forest text-white"
+                  : "border border-ink/10 bg-white text-muted-foreground"
+              }`}
+            >
+              {val}
+            </button>
+          ))}
+        </div>
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search owner or business…"
+          className="mini-filter min-w-56"
+        />
+      </div>
+
+      <TableFrame
+        loading={loading}
+        count={owners.length}
+        empty="No owner accounts match this filter."
+      >
+        <thead>
+          <tr>
+            <th>Owner</th>
+            <th>Business</th>
+            <th>Listings</th>
+            <th>Sales</th>
+            <th>Verification</th>
+            <th>Account</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {owners.map((owner) => (
+            <tr key={owner.id}>
+              <td>
+                <p className="font-bold text-ink">{owner.name}</p>
+                <p className="text-[10px] text-muted-foreground">{owner.email}</p>
+              </td>
+              <td>{owner.businessName || "—"}</td>
+              <td className="font-bold text-ink">{owner.listingCount || 0}</td>
+              <td>
+                <p className="font-bold text-ink">{formatMoney(owner.salesRevenue || 0)}</p>
+                <p className="text-[10px] text-muted-foreground">{owner.salesCount || 0} paid orders</p>
+              </td>
+              <td>
+                <StatusPill status={owner.ownerStatus || "none"} />
+              </td>
+              <td>
+                <StatusPill status={owner.isBanned ? "banned" : "active"} />
+              </td>
+              <td>
                 <button
                   type="button"
-                  onClick={() => toggleBan(user)}
+                  onClick={() => toggleBan(owner)}
                   className={`text-xs font-bold ${
-                    user.isBanned ? "text-olive" : "text-red-600"
+                    owner.isBanned ? "text-olive" : "text-red-600"
                   }`}
                 >
-                  {user.isBanned ? "Unban" : "Ban user"}
+                  {owner.isBanned ? "Restore" : "Suspend"}
                 </button>
               </td>
             </tr>
@@ -502,12 +939,14 @@ export function AdminListingsView() {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
+  const [sort, setSort] = useState("recent");
 
   const load = useCallback(
     () => {
       const params = new URLSearchParams();
       if (filter !== "all") params.set("status", filter);
       if (search.trim()) params.set("search", search.trim());
+      if (sort !== "recent") params.set("sort", sort);
       const qs = params.toString();
       return apiFetch<{ items: Listing[] }>(
         `/api/listings/admin/all${qs ? `?${qs}` : ""}`,
@@ -516,7 +955,7 @@ export function AdminListingsView() {
         .catch((err) => toast.error(err.message))
         .finally(() => setLoading(false));
     },
-    [filter, search],
+    [filter, search, sort],
   );
 
   useEffect(() => {
@@ -554,7 +993,7 @@ export function AdminListingsView() {
       <PageIntro
         eyebrow="Admin workspace"
         title="Listings moderation."
-        description="Search, filter, approve, reject, feature, or remove marketplace listings."
+        description="Search, filter, sort, approve, reject, feature, or remove marketplace listings."
       />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
@@ -573,13 +1012,26 @@ export function AdminListingsView() {
             </button>
           ))}
         </div>
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search listings…"
-          aria-label="Search admin listings"
-          className="mini-filter min-w-56"
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search listings…"
+            aria-label="Search admin listings"
+            className="mini-filter min-w-48"
+          />
+          <select
+            aria-label="Sort admin listings"
+            className="mini-filter"
+            value={sort}
+            onChange={(e) => setSort(e.target.value)}
+          >
+            <option value="recent">Newest first</option>
+            <option value="price-asc">Price: low to high</option>
+            <option value="price-desc">Price: high to low</option>
+            <option value="views">Most viewed</option>
+          </select>
+        </div>
       </div>
       <TableFrame
         loading={loading}
@@ -680,25 +1132,36 @@ export function AdminListingsView() {
 export function AdminOrdersView() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("all");
+  const [paymentStatus, setPaymentStatus] = useState("all");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
 
-  const load = useCallback(
-    () =>
-      apiFetch<{ orders: Order[] }>("/api/orders/admin/all")
-        .then((res) => setOrders(res.orders || []))
-        .catch((err) => toast.error(err.message))
-        .finally(() => setLoading(false)),
-    [],
-  );
+  const load = useCallback(() => {
+    const params = new URLSearchParams();
+    if (search.trim()) params.set("search", search.trim());
+    if (status !== "all") params.set("status", status);
+    if (paymentStatus !== "all") params.set("paymentStatus", paymentStatus);
+    if (from) params.set("from", from);
+    if (to) params.set("to", to);
+    const qs = params.toString();
+    return apiFetch<{ orders: Order[] }>(`/api/orders/admin/all${qs ? `?${qs}` : ""}`)
+      .then((res) => setOrders(res.orders || []))
+      .catch((err) => toast.error(err.message))
+      .finally(() => setLoading(false));
+  }, [search, status, paymentStatus, from, to]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
-  async function update(id: string, status: string) {
+  async function update(id: string, body: { status?: string; paymentStatus?: string }) {
     try {
       await apiFetch(`/api/orders/admin/${id}/status`, {
         method: "PATCH",
-        body: { status },
+        body,
       });
       toast.success("Order updated.");
       await load();
@@ -711,15 +1174,61 @@ export function AdminOrdersView() {
     <>
       <PageIntro
         eyebrow="Admin workspace"
-        title="Orders."
-        description="Monitor marketplace orders and manage refunds or status overrides."
+        title="Manage orders."
+        description="Search by order ID or customer, filter by status, payment status, and date, or handle refunds."
       />
-      <TableFrame loading={loading} count={orders.length} empty="No orders yet.">
+      <div className="mb-4 flex flex-wrap items-center gap-2.5">
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search order ID or customer…"
+          className="mini-filter min-w-56"
+        />
+        <select
+          aria-label="Filter order status"
+          className="mini-filter"
+          value={status}
+          onChange={(e) => setStatus(e.target.value)}
+        >
+          <option value="all">All statuses</option>
+          {["pending", "confirmed", "shipped", "delivered", "cancelled", "refunded"].map((st) => (
+            <option key={st} value={st}>{titleCase(st)}</option>
+          ))}
+        </select>
+        <select
+          aria-label="Filter payment status"
+          className="mini-filter"
+          value={paymentStatus}
+          onChange={(e) => setPaymentStatus(e.target.value)}
+        >
+          <option value="all">All payments</option>
+          {["unpaid", "paid", "failed", "refunded"].map((ps) => (
+            <option key={ps} value={ps}>{titleCase(ps)}</option>
+          ))}
+        </select>
+        <input
+          type="date"
+          aria-label="From date"
+          className="mini-filter"
+          value={from}
+          onChange={(e) => setFrom(e.target.value)}
+        />
+        <input
+          type="date"
+          aria-label="To date"
+          className="mini-filter"
+          value={to}
+          onChange={(e) => setTo(e.target.value)}
+        />
+      </div>
+
+      <TableFrame loading={loading} count={orders.length} empty="No orders match these filters.">
         <thead>
           <tr>
+            <th>Order ID</th>
             <th>Listing</th>
-            <th>Buyer</th>
-            <th>Seller</th>
+            <th>Customer</th>
+            <th>Owner</th>
             <th>Amount</th>
             <th>Payment</th>
             <th>Status</th>
@@ -729,6 +1238,9 @@ export function AdminOrdersView() {
         <tbody>
           {orders.map((order) => (
             <tr key={order.id}>
+              <td className="font-mono text-[10px] font-bold">
+                #{order.id.slice(-8).toUpperCase()}
+              </td>
               <td className="min-w-36 font-bold text-ink">{order.listingTitle}</td>
               <td>{order.customer?.name || "Buyer"}</td>
               <td>{order.owner?.name || "Seller"}</td>
@@ -740,23 +1252,74 @@ export function AdminOrdersView() {
                 <StatusPill status={order.status} />
               </td>
               <td>
-                <select
-                  aria-label="Manage order"
-                  className="mini-filter min-w-32"
-                  value={order.status}
-                  onChange={(e) => update(order.id, e.target.value)}
-                >
-                  {["pending", "confirmed", "shipped", "delivered", "cancelled", "refunded"].map((st) => (
-                    <option key={st} value={st}>
-                      {titleCase(st)}
-                    </option>
-                  ))}
-                </select>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    title="View details"
+                    onClick={() => setSelectedOrder(order)}
+                    className="table-icon"
+                  >
+                    <Eye size={15} />
+                  </button>
+                  <select
+                    aria-label="Manage order"
+                    className="mini-filter min-w-28"
+                    value={order.status}
+                    onChange={(e) => update(order.id, { status: e.target.value })}
+                  >
+                    {["pending", "confirmed", "shipped", "delivered", "cancelled", "refunded"].map((st) => (
+                      <option key={st} value={st}>
+                        {titleCase(st)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </td>
             </tr>
           ))}
         </tbody>
       </TableFrame>
+
+      {selectedOrder && (
+        <Modal
+          title={`Order #${selectedOrder.id.slice(-8).toUpperCase()}`}
+          onClose={() => setSelectedOrder(null)}
+        >
+          <div className="space-y-4 text-sm">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="rounded-xl bg-sand/60 p-4">
+                <p className="text-[10px] font-bold uppercase text-muted-foreground">Customer</p>
+                <p className="mt-1 font-bold">{selectedOrder.customer?.name || "—"}</p>
+                <p className="text-xs text-muted-foreground">{selectedOrder.customer?.email}</p>
+              </div>
+              <div className="rounded-xl bg-sand/60 p-4">
+                <p className="text-[10px] font-bold uppercase text-muted-foreground">Owner</p>
+                <p className="mt-1 font-bold">{selectedOrder.owner?.businessName || selectedOrder.owner?.name || "—"}</p>
+                <p className="text-xs text-muted-foreground">{selectedOrder.owner?.email}</p>
+              </div>
+            </div>
+            <div className="rounded-xl bg-sand/60 p-4">
+              <p className="text-[10px] font-bold uppercase text-muted-foreground">Listing &amp; Shipping</p>
+              <p className="mt-1 font-bold">{selectedOrder.listingTitle} — {formatMoney(selectedOrder.amount)}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{selectedOrder.shippingAddress}</p>
+            </div>
+            {selectedOrder.paymentStatus === "paid" && selectedOrder.status !== "refunded" && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={async () => {
+                  if (!window.confirm("Mark this order and payment as refunded?")) return;
+                  await update(selectedOrder.id, { status: "refunded", paymentStatus: "refunded" });
+                  setSelectedOrder(null);
+                }}
+                className="w-full rounded-xl border-red-200 text-red-600 hover:bg-red-50"
+              >
+                Process Refund Status
+              </Button>
+            )}
+          </div>
+        </Modal>
+      )}
     </>
   );
 }
@@ -776,7 +1339,7 @@ export function AdminPaymentsView() {
     <>
       <PageIntro
         eyebrow="Admin workspace"
-        title="Payments."
+        title="Transactions."
         description="Verified Stripe transactions across the marketplace."
       />
       <TableFrame
@@ -786,10 +1349,12 @@ export function AdminPaymentsView() {
       >
         <thead>
           <tr>
-            <th>Order ID</th>
             <th>Transaction ID</th>
-            <th>Method</th>
+            <th>Order ID</th>
+            <th>Customer</th>
+            <th>Owner</th>
             <th>Amount</th>
+            <th>Method</th>
             <th>Status</th>
             <th>Date</th>
           </tr>
@@ -797,10 +1362,12 @@ export function AdminPaymentsView() {
         <tbody>
           {payments.map((p) => (
             <tr key={p.id}>
-              <td className="font-mono text-[10px]">{p.orderId}</td>
               <td className="font-mono text-[10px]">{p.transactionId || "—"}</td>
-              <td className="uppercase">{p.method}</td>
+              <td className="font-mono text-[10px]">{p.orderId}</td>
+              <td>{p.customer?.name || "—"}</td>
+              <td>{p.owner?.businessName || p.owner?.name || "—"}</td>
               <td className="font-bold text-ink">{formatMoney(p.amount)}</td>
+              <td className="uppercase">{p.method}</td>
               <td>
                 <StatusPill status={p.status} />
               </td>

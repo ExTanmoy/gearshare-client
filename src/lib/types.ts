@@ -32,6 +32,9 @@ export interface UserProfile {
   isBanned: boolean;
   status: string;
   wishlist?: string[];
+  listingCount?: number;
+  salesCount?: number;
+  salesRevenue?: number;
   createdAt?: string;
 }
 
@@ -120,8 +123,14 @@ export interface Order {
 export interface PaymentRecord {
   id: string;
   orderId: string;
+  customerId?: string;
+  ownerId?: string;
+  customer?: ListingOwner | null;
+  owner?: ListingOwner | null;
+  stripeSessionId?: string | null;
   transactionId: string | null;
   amount: number;
+  currency?: string;
   method: string;
   status: string;
   createdAt: string;
