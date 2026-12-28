@@ -1,2 +1,5 @@
-import { AdminUsersView } from "@/components/dashboard/dashboard-views";
-export default function Page() { return <AdminUsersView />; }
+import { AdminUsersView } from "@/components/dashboard/admin-views";
+
+export default function AdminUsersPage() {
+  return <AdminUsersView />;
+}

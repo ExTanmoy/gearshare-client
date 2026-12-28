@@ -12,21 +12,21 @@ const values: { icon: LucideIcon; label: string }[] = [
 const steps = [
   {
     number: "01",
-    title: "Discover",
+    title: "Browse",
     description:
-      "Browse approved equipment by need, location and rental period.",
+      "Filter approved listings by category, condition, location, and budget.",
   },
   {
     number: "02",
-    title: "Request",
+    title: "Order & Pay",
     description:
-      "Submit your dates and rental details so the owner can review.",
+      "Buy securely with Stripe Checkout and track your order status end to end.",
   },
   {
     number: "03",
-    title: "Get moving",
+    title: "Receive & Review",
     description:
-      "Coordinate directly with the owner and make your project happen.",
+      "Confirm delivery and leave a verified rating for the seller.",
   },
 ];
 
@@ -114,10 +114,10 @@ export default function AboutPage() {
         </div>
 
         <Link
-          href="/equipment"
+          href="/listings"
           className="mt-10 inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-widest text-forest"
         >
-          Explore equipment
+          Browse marketplace
           <ArrowUpRight size={16} />
         </Link>
       </section>

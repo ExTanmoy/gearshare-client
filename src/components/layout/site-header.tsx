@@ -6,10 +6,11 @@ import { ArrowUpRight, CircleUserRound, Menu, Package, X } from "lucide-react";
 import { useState } from "react";
 import { signOut, useSession } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
+import { NotificationsBell } from "@/components/layout/notifications-bell";
 
 const links = [
   { href: "/", label: "Home" },
-  { href: "/equipment", label: "Explore gear" },
+  { href: "/listings", label: "Marketplace" },
   { href: "/about", label: "How it works" },
 ];
 
@@ -32,7 +33,7 @@ export function SiteHeader() {
         <Link
           href="/"
           className="inline-flex items-center gap-3"
-          aria-label="Gearshare home"
+          aria-label="GearShare home"
         >
           <span className="brand-mark">
             <Package size={21} strokeWidth={2.4} />
@@ -62,6 +63,7 @@ export function SiteHeader() {
             <div className="h-9 w-28 animate-pulse rounded-full bg-muted" />
           ) : session ? (
             <>
+              <NotificationsBell />
               <Link
                 href="/dashboard"
                 className="nav-link flex items-center gap-2"

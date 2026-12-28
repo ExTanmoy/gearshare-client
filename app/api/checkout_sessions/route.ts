@@ -1,29 +1,28 @@
 import { NextResponse } from "next/server";
-import { cookies, headers } from "next/headers";
+import { headers } from "next/headers";
 import Stripe from "stripe";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string);
 
-type BookingResponse = {
-  booking: {
+type OrderResponse = {
+  order: {
     id: string;
-    equipmentName: string;
-    startDate: string;
-    endDate: string;
-    quantity: number;
-    totalAmount: number;
+    listingTitle: string;
+    listingImage?: string;
+    amount: number;
     paymentStatus: string;
-    bookingStatus: string;
+    status: string;
   };
 };
 
 export async function POST(req: Request) {
   try {
-    const { bookingId } = (await req.json()) as { bookingId?: string };
+    const body = (await req.json()) as { orderId?: string };
+    const orderId = body.orderId;
 
-    if (!bookingId) {
+    if (!orderId) {
       return NextResponse.json(
-        { error: "bookingId is required" },
+        { error: "orderId is required" },
         { status: 400 },
       );
     }
@@ -31,42 +30,44 @@ export async function POST(req: Request) {
     const headersList = await headers();
     const origin = headersList.get("origin") || "http://localhost:3000";
     const apiBaseUrl = (
-      process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"
+      process.env.NEXT_PUBLIC_API_URL || "http://localhost:9000"
     ).replace(/\/$/, "");
 
-    // Authorization header বা cookie থেকে token নেওয়া
     const authHeader = headersList.get("authorization");
-    const cookieStore = await cookies();
-    const tokenFromCookie =
-      cookieStore.get("better-auth.session_token")?.value ||
-      cookieStore.get("token")?.value;
-
-    const bearerToken =
-      authHeader || (tokenFromCookie ? `Bearer ${tokenFromCookie}` : "");
-
-    // ব্যাকএন্ড থেকে বুকিংয়ের আসল তথ্য আনা (যাতে ক্লায়েন্ট amount বদলাতে না পারে)
-    const bookingRes = await fetch(
-      `${apiBaseUrl}/api/customer/rentals/${bookingId}`,
-      {
-        headers: bearerToken ? { Authorization: bearerToken } : {},
-        cache: "no-store",
-      },
-    );
-
-    if (!bookingRes.ok) {
-      const errData = await bookingRes.json().catch(() => ({}));
+    if (!authHeader) {
       return NextResponse.json(
-        { error: errData.message || "Failed to fetch booking" },
-        { status: bookingRes.status },
+        { error: "Authentication token is required." },
+        { status: 401 },
       );
     }
 
-    const { booking } = (await bookingRes.json()) as BookingResponse;
+    // Fetch authoritative order amount from Express backend (never trust client amount)
+    const orderRes = await fetch(`${apiBaseUrl}/api/orders/${orderId}`, {
+      headers: { Authorization: authHeader },
+      cache: "no-store",
+    });
 
-    if (!booking || booking.totalAmount <= 0) {
+    if (!orderRes.ok) {
+      const errData = await orderRes.json().catch(() => ({}));
       return NextResponse.json(
-        { error: "Invalid booking amount" },
+        { error: errData.message || "Failed to fetch order." },
+        { status: orderRes.status },
+      );
+    }
+
+    const { order } = (await orderRes.json()) as OrderResponse;
+
+    if (!order || order.amount <= 0) {
+      return NextResponse.json(
+        { error: "Invalid order amount." },
         { status: 400 },
+      );
+    }
+
+    if (order.paymentStatus === "paid") {
+      return NextResponse.json(
+        { error: "This order has already been paid." },
+        { status: 409 },
       );
     }
 
@@ -77,20 +78,20 @@ export async function POST(req: Request) {
           price_data: {
             currency: "bdt",
             product_data: {
-              name: booking.equipmentName,
-              description: `${booking.quantity} unit(s) rental`,
+              name: order.listingTitle,
+              description: "GearShare Marketplace Order",
+              ...(order.listingImage ? { images: [order.listingImage] } : {}),
             },
-            // BDT এর জন্য paisa (smallest unit)
-            unit_amount: Math.round(Number(booking.totalAmount) * 100),
+            unit_amount: Math.round(Number(order.amount) * 100),
           },
           quantity: 1,
         },
       ],
       metadata: {
-        bookingId: booking.id,
+        orderId: order.id,
       },
-      success_url: `${origin}/payment/${booking.id}?paid=true&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${origin}/payment/${booking.id}?canceled=true`,
+      success_url: `${origin}/payment/${order.id}?paid=true&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${origin}/payment/${order.id}?canceled=true`,
     });
 
     return NextResponse.json({ url: session.url }, { status: 200 });

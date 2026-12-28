@@ -15,15 +15,15 @@ export function SiteFooter() {
             </span>
           </Link>
           <p className="max-w-sm text-sm leading-7 text-white/60">
-            Good equipment deserves a longer life. Find trusted gear nearby,
-            rent what you need, and get back to making things happen.
+            A verified community marketplace for buying and selling dependable
+            gear, tools, electronics, and equipment.
           </p>
         </div>
         <div>
           <p className="eyebrow mb-5 text-lime">Explore</p>
           <div className="flex flex-col gap-3 text-sm text-white/70">
-            <Link className="hover:text-white" href="/equipment">
-              All equipment
+            <Link className="hover:text-white" href="/listings">
+              Browse marketplace
             </Link>
             <Link className="hover:text-white" href="/about">
               How it works
@@ -34,26 +34,25 @@ export function SiteFooter() {
           </div>
         </div>
         <div>
-          <p className="eyebrow mb-5 text-lime">Make it happen</p>
+          <p className="eyebrow mb-5 text-lime">Sell on GearShare</p>
           <p className="max-w-xs text-sm leading-7 text-white/60">
-            Have equipment sitting idle? Put it to work for someone who needs
-            it.
+            Have quality gear sitting idle? Register as an owner or apply from
+            your dashboard.
           </p>
           <Link
             href="/register"
             className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-lime hover:gap-3"
           >
-            List your equipment <ArrowUpRight size={16} />
+            Start selling <ArrowUpRight size={16} />
           </Link>
         </div>
       </div>
       <div className="border-t border-white/10">
         <div className="container-shell flex flex-col justify-between gap-3 py-5 text-xs text-white/45 sm:flex-row">
           <span>
-            © {new Date().getFullYear()} Gearshare. Made for people who make
-            things.
+            © {new Date().getFullYear()} GearShare Marketplace. Built for trusted gear trading.
           </span>
-          <span>Rent less owned. Do more.</span>
+          <span>Verified owners · Moderated listings · Secure checkout</span>
         </div>
       </div>
     </footer>

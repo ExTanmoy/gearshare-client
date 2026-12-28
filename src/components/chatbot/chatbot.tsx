@@ -1,22 +1,25 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { MessageCircle, Send, Sparkles, X } from "lucide-react";
+
+type ChatMessage = { role: "user" | "assistant"; content: string };
 
 export default function Chatbot() {
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
-  const [messages, setMessages] = useState([
+  const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: "assistant",
-      content: "হ্যালো! আমাদের website সম্পর্কে কী জানতে চান?",
+      content:
+        "Hi! Ask me to find gear on GearShare (e.g., “used camera under 30000”) or ask how buying and selling works.",
     },
   ]);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // নতুন message এলে chat window-এর সর্বশেষ message-এ scroll করবে
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, isLoading]);
@@ -24,14 +27,9 @@ export default function Chatbot() {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const text = input.trim();
-
     if (!text || isLoading) return;
 
-    const nextMessages = [
-      ...messages,
-      { role: "user", content: text },
-    ];
-
+    const nextMessages: ChatMessage[] = [...messages, { role: "user", content: text }];
     setMessages(nextMessages);
     setInput("");
     setError("");
@@ -44,21 +42,20 @@ export default function Chatbot() {
         body: JSON.stringify({ messages: nextMessages }),
       });
 
-      const data = await response.json();
-
+      const data = (await response.json()) as { reply?: string; error?: string };
       if (!response.ok) {
         throw new Error(data.error || "Request failed");
       }
 
       setMessages((previous) => [
         ...previous,
-        { role: "assistant", content: data.reply },
+        { role: "assistant", content: data.reply || "No response." },
       ]);
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : "দুঃখিত, request পাঠানো যায়নি। আবার চেষ্টা করুন।"
+          : "Could not send message. Please try again.",
       );
     } finally {
       setIsLoading(false);
@@ -68,25 +65,37 @@ export default function Chatbot() {
   return (
     <>
       {isOpen && (
-        <section className="fixed bottom-20 right-4 z-50 flex h-[min(520px,75vh)] w-[min(360px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border bg-white shadow-xl">
-          <div className="flex items-center justify-between bg-slate-900 px-4 py-3 text-white">
-            <div>
-              <h3 className="font-semibold">Website Assistant</h3>
-              <p className="text-xs text-slate-300">Ask us anything</p>
+        <section className="fixed bottom-20 right-4 z-50 flex h-[min(520px,75vh)] w-[min(370px,calc(100vw-2rem))] flex-col overflow-hidden rounded-3xl border border-ink/10 bg-paper shadow-card">
+          <div className="flex items-center justify-between bg-forest px-5 py-4 text-white">
+            <div className="flex items-center gap-2.5">
+              <span className="grid size-8 place-items-center rounded-xl bg-lime text-forest">
+                <Sparkles size={16} />
+              </span>
+              <div>
+                <h3 className="text-sm font-extrabold">GearShare Assistant</h3>
+                <p className="text-[10px] text-white/65">
+                  Powered by live listings &amp; Gemini
+                </p>
+              </div>
             </div>
-            <button type="button" onClick={() => setIsOpen(false)}>
-              ✕
+            <button
+              type="button"
+              onClick={() => setIsOpen(false)}
+              aria-label="Close assistant"
+              className="grid size-8 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20"
+            >
+              <X size={16} />
             </button>
           </div>
 
-          <div className="flex-1 space-y-3 overflow-y-auto p-3">
+          <div className="flex-1 space-y-3 overflow-y-auto p-4">
             {messages.map((message, index) => (
               <div
                 key={index}
-                className={`max-w-[85%] whitespace-pre-wrap rounded-xl px-3 py-2 text-sm ${
+                className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-xs leading-6 ${
                   message.role === "user"
-                    ? "ml-auto bg-blue-600 text-white"
-                    : "bg-slate-100 text-slate-800"
+                    ? "ml-auto bg-forest text-white"
+                    : "border border-ink/10 bg-white text-ink"
                 }`}
               >
                 {message.content}
@@ -94,26 +103,29 @@ export default function Chatbot() {
             ))}
 
             {isLoading && (
-              <p className="text-sm text-slate-500">উত্তর তৈরি হচ্ছে...</p>
+              <p className="text-xs text-muted-foreground">Searching listings…</p>
             )}
-
-            {error && <p className="text-sm text-red-600">{error}</p>}
+            {error && <p className="text-xs text-red-600">{error}</p>}
             <div ref={messagesEndRef} />
           </div>
 
-          <form onSubmit={handleSubmit} className="flex gap-2 border-t p-3">
+          <form
+            onSubmit={handleSubmit}
+            className="flex gap-2 border-t border-ink/10 bg-white p-3"
+          >
             <input
               value={input}
               onChange={(event) => setInput(event.target.value)}
-              placeholder="আপনার প্রশ্ন লিখুন..."
-              className="min-w-0 flex-1 rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="Ask about gear or marketplace…"
+              className="min-w-0 flex-1 rounded-xl border border-ink/10 bg-paper px-3 py-2 text-xs text-ink outline-none focus:border-olive"
             />
             <button
               type="submit"
               disabled={!input.trim() || isLoading}
-              className="rounded-lg bg-blue-600 px-4 py-2 text-sm text-white disabled:opacity-50"
+              aria-label="Send message"
+              className="grid size-9 shrink-0 place-items-center rounded-xl bg-forest text-lime transition-colors hover:bg-[#234235] disabled:opacity-50"
             >
-              {isLoading ? "Sending..." : "Send"}
+              <Send size={15} />
             </button>
           </form>
         </section>
@@ -122,9 +134,17 @@ export default function Chatbot() {
       <button
         type="button"
         onClick={() => setIsOpen((open) => !open)}
-        className="fixed bottom-4 right-4 z-50 rounded-full bg-blue-600 px-5 py-3 font-medium text-white shadow-lg"
+        className="btn-dark fixed bottom-5 right-5 z-50 inline-flex h-12 items-center gap-2 rounded-full px-5 text-xs font-extrabold shadow-card"
       >
-        {isOpen ? "Close Chat" : "Chat with us"}
+        {isOpen ? (
+          <>
+            <X size={16} /> Close
+          </>
+        ) : (
+          <>
+            <MessageCircle size={16} className="text-lime" /> Assistant
+          </>
+        )}
       </button>
     </>
   );

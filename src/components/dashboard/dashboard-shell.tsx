@@ -3,66 +3,59 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
+  AlertCircle,
   ArrowLeft,
+  ChevronRight,
   ClipboardList,
+  CreditCard,
+  FolderKanban,
   Heart,
   Home,
+  LogOut,
   Package,
   Plus,
   ShieldCheck,
+  Star,
+  Store,
+  UserCheck,
   UserRound,
   Users,
-  LogOut,
-  ChevronRight,
 } from "lucide-react";
 import { useSession, signOut } from "@/lib/auth-client";
+import { apiFetch } from "@/lib/api";
+import type { OwnerStatus, UserRole } from "@/lib/types";
 
-const navigation = {
+type NavItem = { href: string; label: string; icon: typeof Home };
+
+const navigation: Record<UserRole, NavItem[]> = {
   customer: [
     { href: "/dashboard", label: "Overview", icon: Home },
-    {
-      href: "/dashboard/customer/rentals",
-      label: "My rentals",
-      icon: ClipboardList,
-    },
-    { href: "/dashboard/customer/favorites", label: "Favorites", icon: Heart },
-    { href: "/dashboard/profile", label: "My profile", icon: UserRound },
+    { href: "/dashboard/customer/orders", label: "My Orders", icon: ClipboardList },
+    { href: "/dashboard/customer/wishlist", label: "Wishlist", icon: Heart },
+    { href: "/dashboard/become-owner", label: "Become an Owner", icon: Store },
+    { href: "/dashboard/profile", label: "My Profile", icon: UserRound },
   ],
   owner: [
     { href: "/dashboard", label: "Overview", icon: Home },
-    {
-      href: "/dashboard/owner/add-equipment",
-      label: "Add equipment",
-      icon: Plus,
-    },
-    {
-      href: "/dashboard/owner/equipment",
-      label: "My equipment",
-      icon: Package,
-    },
-    {
-      href: "/dashboard/owner/rentals",
-      label: "Rental requests",
-      icon: ClipboardList,
-    },
-    { href: "/dashboard/profile", label: "My profile", icon: UserRound },
+    { href: "/dashboard/owner/add-listing", label: "Add Listing", icon: Plus },
+    { href: "/dashboard/owner/listings", label: "My Listings", icon: Package },
+    { href: "/dashboard/owner/orders", label: "Seller Orders", icon: ClipboardList },
+    { href: "/dashboard/customer/orders", label: "My Purchases", icon: CreditCard },
+    { href: "/dashboard/customer/wishlist", label: "Wishlist", icon: Heart },
+    { href: "/dashboard/profile", label: "My Profile", icon: UserRound },
   ],
   admin: [
     { href: "/dashboard", label: "Overview", icon: Home },
-    { href: "/dashboard/admin/users", label: "All users", icon: Users },
-    {
-      href: "/dashboard/admin/equipment",
-      label: "All equipment",
-      icon: Package,
-    },
-    {
-      href: "/dashboard/admin/rentals",
-      label: "All rentals",
-      icon: ClipboardList,
-    },
-    { href: "/dashboard/profile", label: "My profile", icon: UserRound },
+    { href: "/dashboard/admin/users", label: "Users", icon: Users },
+    { href: "/dashboard/admin/applications", label: "Owner Apps", icon: UserCheck },
+    { href: "/dashboard/admin/categories", label: "Categories", icon: FolderKanban },
+    { href: "/dashboard/admin/listings", label: "Listings", icon: Package },
+    { href: "/dashboard/admin/orders", label: "Orders", icon: ClipboardList },
+    { href: "/dashboard/admin/payments", label: "Payments", icon: CreditCard },
+    { href: "/dashboard/admin/reviews", label: "Reviews", icon: Star },
+    { href: "/dashboard/profile", label: "My Profile", icon: UserRound },
   ],
 };
 
@@ -71,36 +64,43 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { data: session, isPending } = useSession();
 
+  const [liveRole, setLiveRole] = useState<UserRole | null>(null);
+  const [ownerStatus, setOwnerStatus] = useState<OwnerStatus>("none");
+
   useEffect(() => {
-    if (!isPending && !session)
+    if (!isPending && !session) {
       router.replace(`/login?next=${encodeURIComponent(pathname)}`);
-    if (!isPending && session) {
-      const role =
-        session.user.role === "admin" || session.user.role === "owner"
-          ? session.user.role
-          : "customer";
-      const isAdminRoute = pathname.startsWith("/dashboard/admin");
-      const isOwnerRoute = pathname.startsWith("/dashboard/owner");
-      const isCustomerRoute = pathname.startsWith("/dashboard/customer");
-      if (
-        (isAdminRoute && role !== "admin") ||
-        (isOwnerRoute && role !== "owner") ||
-        (isCustomerRoute && role !== "customer")
-      )
-        router.replace("/dashboard");
+      return;
     }
+    if (!session) return;
+
+    apiFetch<{ user: { role: UserRole; ownerStatus: OwnerStatus } }>("/api/auth/me")
+      .then((res) => {
+        if (res.user) {
+          setLiveRole(res.user.role);
+          setOwnerStatus(res.user.ownerStatus || "none");
+        }
+      })
+      .catch(() => {
+        // Fallback to session claims on transient API failure (never log user out)
+        const r = session.user.role;
+        setLiveRole(r === "admin" || r === "owner" ? r : "customer");
+      });
   }, [isPending, session, router, pathname]);
 
-  if (isPending || !session)
+  if (isPending || !session) {
     return (
       <div className="container-shell py-24">
         <div className="h-64 animate-pulse rounded-3xl bg-sand" />
       </div>
     );
-  const role =
+  }
+
+  const sessionRole =
     session.user.role === "admin" || session.user.role === "owner"
       ? session.user.role
       : "customer";
+  const role: UserRole = liveRole || sessionRole;
   const links = navigation[role];
 
   async function logout() {
@@ -112,7 +112,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="dashboard-layout bg-[#f4f4ef]">
       <aside className="dashboard-sidebar">
-        <Link href="/" className="mb-10 flex items-center gap-3 px-2">
+        <Link href="/" className="mb-8 flex items-center gap-3 px-2">
           <span className="grid size-10 place-items-center rounded-xl bg-lime text-forest">
             <Package size={20} />
           </span>
@@ -120,7 +120,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             gearshare<span className="text-lime">.</span>
           </span>
         </Link>
-        <div className="mb-5 px-3">
+        <div className="mb-4 px-3">
           <p className="eyebrow text-white/35">Workspace</p>
         </div>
         <nav className="space-y-1">
@@ -142,26 +142,32 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             );
           })}
         </nav>
-        <div className="mt-10 rounded-2xl border border-white/10 bg-white/5 p-4">
+
+        <div className="mt-8 rounded-2xl border border-white/10 bg-white/5 p-4">
           <div className="flex size-9 items-center justify-center rounded-xl bg-lime/20 text-lime">
             <ShieldCheck size={18} />
           </div>
           <p className="mt-3 text-xs font-bold text-white">
             {role === "admin"
-              ? "Platform control"
+              ? "Admin Control"
               : role === "owner"
-                ? "Your rental business"
-                : "Your Gearshare space"}
+                ? ownerStatus === "approved"
+                  ? "Verified Owner"
+                  : "Owner Pending"
+                : "Buyer Workspace"}
           </p>
           <p className="mt-1 text-[10px] leading-5 text-white/45">
             {role === "admin"
-              ? "Keep the marketplace healthy and trusted."
+              ? "Approve owners, moderate listings, monitor payments."
               : role === "owner"
-                ? "Manage your listings and rental activity."
-                : "Keep your rental plans and saved gear close."}
+                ? ownerStatus === "approved"
+                  ? "Manage listings, orders, and buyer reviews."
+                  : "Awaiting admin approval to create listings."
+                : "Track orders, wishlist, and become a verified owner."}
           </p>
         </div>
-        <div className="mt-auto pt-10">
+
+        <div className="mt-auto pt-8">
           <button
             onClick={logout}
             className="dashboard-nav-link w-full text-white/55 hover:text-white"
@@ -170,24 +176,28 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             <span>Sign out</span>
           </button>
           <Link
-            href="/"
+            href="/listings"
             className="mt-2 flex items-center gap-2 px-3 py-3 text-[11px] font-bold text-white/35 hover:text-white/80"
           >
-            <ArrowLeft size={14} /> Back to marketplace
+            <ArrowLeft size={14} /> Browse marketplace
           </Link>
         </div>
       </aside>
+
       <div className="min-w-0 flex-1">
         <header className="dashboard-topbar">
           <div>
-            <p className="eyebrow text-olive">Gearshare workspace</p>
+            <p className="eyebrow text-olive">GearShare workspace</p>
             <p className="mt-1 font-heading text-lg font-extrabold tracking-tight text-ink">
-              Good to see you, {session.user.name?.split(" ")[0] || "there"}.
+              Welcome, {session.user.name?.split(" ")[0] || "member"}.
             </p>
           </div>
           <div className="flex items-center gap-3">
             <span className="rounded-full bg-lime/40 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-widest text-forest">
               {role}
+              {role === "owner" && ownerStatus !== "approved"
+                ? ` · ${ownerStatus}`
+                : ""}
             </span>
             <div className="grid size-10 place-items-center overflow-hidden rounded-full bg-sand text-forest">
               {session.user.image ? (
@@ -205,6 +215,19 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
         </header>
+
+        {role === "owner" && ownerStatus === "pending" && (
+          <div className="mx-5 mt-5 flex items-start gap-3 rounded-2xl border border-[#e7cb85] bg-[#fff8e6] px-5 py-4 text-xs text-[#7c5612] sm:mx-8 lg:mx-10">
+            <AlertCircle size={18} className="mt-0.5 shrink-0" />
+            <div>
+              <p className="font-extrabold">Your owner account is pending approval.</p>
+              <p className="mt-1 leading-5">
+                You can browse, buy gear, and manage your profile right now. Listing creation and seller order actions unlock as soon as an admin approves your account.
+              </p>
+            </div>
+          </div>
+        )}
+
         <main className="dashboard-content">{children}</main>
       </div>
     </div>
