@@ -283,16 +283,20 @@ button {
 
 @media (max-width: 1023px) {
   .dashboard-sidebar {
-    @apply flex-row flex-wrap items-center gap-3;
+    @apply flex-row flex-wrap items-center gap-3 py-4;
   }
   .dashboard-sidebar > a:first-child {
     @apply mb-0 mr-auto;
   }
   .dashboard-sidebar nav {
-    @apply flex w-full flex-wrap gap-1;
+    @apply flex w-full flex-nowrap gap-1.5 overflow-x-auto pb-1;
+    scrollbar-width: none;
+  }
+  .dashboard-sidebar nav::-webkit-scrollbar {
+    display: none;
   }
   .dashboard-sidebar nav .dashboard-nav-link {
-    @apply flex-1 justify-center px-2 py-2 text-[10px];
+    @apply shrink-0 justify-center px-3 py-2 text-[11px];
   }
   .dashboard-sidebar > div:nth-of-type(1),
   .dashboard-sidebar > div:nth-of-type(2) {

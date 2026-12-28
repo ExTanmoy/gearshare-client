@@ -41,7 +41,7 @@ import type {
   Review,
   UserProfile,
 } from "@/lib/types";
-import { Field, Modal, PageIntro, StatusPill, TableFrame } from "./shared";
+import { ConfirmDialog, Field, Modal, PageIntro, StatusPill, TableFrame } from "./shared";
 
 type AdminAnalytics = {
   totalUsers: number;
@@ -605,6 +605,8 @@ export function AdminApplicationsView() {
   const [apps, setApps] = useState<OwnerApplication[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("all");
+  const [rejectTarget, setRejectTarget] = useState<string | null>(null);
+  const [rejectBusy, setRejectBusy] = useState(false);
 
   const load = useCallback(
     () =>
@@ -619,11 +621,11 @@ export function AdminApplicationsView() {
     void load();
   }, [load]);
 
-  async function decide(id: string, status: "approved" | "rejected") {
-    let rejectionReason = "";
-    if (status === "rejected") {
-      rejectionReason = window.prompt("Optional rejection reason:") || "";
-    }
+  async function decide(
+    id: string,
+    status: "approved" | "rejected",
+    rejectionReason = "",
+  ) {
     try {
       await apiFetch(`/api/owner-applications/admin/${id}`, {
         method: "PATCH",
@@ -718,7 +720,7 @@ export function AdminApplicationsView() {
                     <button
                       type="button"
                       title="Reject"
-                      onClick={() => decide(app.id, "rejected")}
+                      onClick={() => setRejectTarget(app.id)}
                       className="table-icon text-red-600"
                     >
                       <X size={16} />
@@ -732,6 +734,24 @@ export function AdminApplicationsView() {
           ))}
         </tbody>
       </TableFrame>
+
+      <ConfirmDialog
+        open={Boolean(rejectTarget)}
+        title="Reject owner application?"
+        description="The applicant will be notified of your decision and may reapply later."
+        confirmLabel="Reject Application"
+        inputLabel="Optional rejection reason"
+        inputPlaceholder="e.g. Please upload a clearer NID document."
+        busy={rejectBusy}
+        onCancel={() => setRejectTarget(null)}
+        onConfirm={async (reason) => {
+          if (!rejectTarget) return;
+          setRejectBusy(true);
+          await decide(rejectTarget, "rejected", reason.trim());
+          setRejectBusy(false);
+          setRejectTarget(null);
+        }}
+      />
     </>
   );
 }
@@ -802,14 +822,20 @@ export function AdminCategoriesView() {
     }
   }
 
+  const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+
   async function remove(id: string) {
-    if (!window.confirm("Delete this category?")) return;
+    setDeleteBusy(true);
     try {
       await apiFetch(`/api/categories/${id}`, { method: "DELETE" });
       toast.success("Category deleted.");
+      setDeleteTarget(null);
       await load();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not delete category.");
+    } finally {
+      setDeleteBusy(false);
     }
   }
 
@@ -875,7 +901,7 @@ export function AdminCategoriesView() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => remove(cat.id)}
+                    onClick={() => setDeleteTarget(cat.id)}
                     className="table-icon text-red-600"
                   >
                     <Trash2 size={15} />
@@ -886,6 +912,18 @@ export function AdminCategoriesView() {
           ))}
         </tbody>
       </TableFrame>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete category?"
+        description="This action permanently removes the category if no listings depend on it."
+        confirmLabel="Delete Category"
+        busy={deleteBusy}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => {
+          if (deleteTarget) void remove(deleteTarget);
+        }}
+      />
 
       {modalOpen && (
         <Modal
@@ -975,14 +1013,20 @@ export function AdminListingsView() {
     }
   }
 
+  const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+
   async function remove(id: string) {
-    if (!window.confirm("Remove this listing?")) return;
+    setDeleteBusy(true);
     try {
       await apiFetch(`/api/listings/${id}`, { method: "DELETE" });
       toast.success("Listing removed.");
+      setDeleteTarget(null);
       await load();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not delete listing.");
+    } finally {
+      setDeleteBusy(false);
     }
   }
 
@@ -1114,7 +1158,7 @@ export function AdminListingsView() {
                   <button
                     type="button"
                     title="Delete"
-                    onClick={() => remove(item.id)}
+                    onClick={() => setDeleteTarget(item.id)}
                     className="table-icon text-red-600"
                   >
                     <Trash2 size={15} />
@@ -1125,6 +1169,18 @@ export function AdminListingsView() {
           ))}
         </tbody>
       </TableFrame>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Remove listing?"
+        description="Listings with historical orders are archived to preserve order records; otherwise they are permanently deleted."
+        confirmLabel="Remove Listing"
+        busy={deleteBusy}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => {
+          if (deleteTarget) void remove(deleteTarget);
+        }}
+      />
     </>
   );
 }
@@ -1138,6 +1194,8 @@ export function AdminOrdersView() {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const [refundTarget, setRefundTarget] = useState<string | null>(null);
+  const [refundBusy, setRefundBusy] = useState(false);
 
   const load = useCallback(() => {
     const params = new URLSearchParams();
@@ -1307,11 +1365,7 @@ export function AdminOrdersView() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={async () => {
-                  if (!window.confirm("Mark this order and payment as refunded?")) return;
-                  await update(selectedOrder.id, { status: "refunded", paymentStatus: "refunded" });
-                  setSelectedOrder(null);
-                }}
+                onClick={() => setRefundTarget(selectedOrder.id)}
                 className="w-full rounded-xl border-red-200 text-red-600 hover:bg-red-50"
               >
                 Process Refund Status
@@ -1320,6 +1374,23 @@ export function AdminOrdersView() {
           </div>
         </Modal>
       )}
+
+      <ConfirmDialog
+        open={Boolean(refundTarget)}
+        title="Mark order as refunded?"
+        description="This updates the order and payment ledger records to refunded status."
+        confirmLabel="Confirm Refund"
+        busy={refundBusy}
+        onCancel={() => setRefundTarget(null)}
+        onConfirm={async () => {
+          if (!refundTarget) return;
+          setRefundBusy(true);
+          await update(refundTarget, { status: "refunded", paymentStatus: "refunded" });
+          setRefundBusy(false);
+          setRefundTarget(null);
+          setSelectedOrder(null);
+        }}
+      />
     </>
   );
 }
@@ -1397,14 +1468,20 @@ export function AdminReviewsView() {
     void load();
   }, [load]);
 
+  const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+
   async function remove(id: string) {
-    if (!window.confirm("Delete this review?")) return;
+    setDeleteBusy(true);
     try {
       await apiFetch(`/api/reviews/admin/${id}`, { method: "DELETE" });
       toast.success("Review deleted.");
+      setDeleteTarget(null);
       await load();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not delete review.");
+    } finally {
+      setDeleteBusy(false);
     }
   }
 
@@ -1439,7 +1516,7 @@ export function AdminReviewsView() {
               <td>
                 <button
                   type="button"
-                  onClick={() => remove(r.id)}
+                  onClick={() => setDeleteTarget(r.id)}
                   className="table-icon text-red-600"
                 >
                   <Trash2 size={15} />
@@ -1449,6 +1526,18 @@ export function AdminReviewsView() {
           ))}
         </tbody>
       </TableFrame>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete review?"
+        description="This permanently removes the buyer review from the listing and seller profile."
+        confirmLabel="Delete Review"
+        busy={deleteBusy}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => {
+          if (deleteTarget) void remove(deleteTarget);
+        }}
+      />
     </>
   );
 }

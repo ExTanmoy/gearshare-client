@@ -34,7 +34,7 @@ import { ImageUploader } from "@/components/ui/image-uploader";
 import { apiFetch, formatDate, formatMoney, titleCase } from "@/lib/api";
 import { toast } from "@/lib/toast";
 import type { Category, Listing, ListingCondition, Order, OwnerStatus } from "@/lib/types";
-import { Field, Modal, PageIntro, StatusPill, TableFrame } from "./shared";
+import { ConfirmDialog, Field, Modal, PageIntro, StatusPill, TableFrame } from "./shared";
 
 type OwnerAnalytics = {
   listingCount: number;
@@ -647,6 +647,8 @@ export function OwnerListingsView() {
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<Listing | null>(null);
   const [busy, setBusy] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
 
   const load = useCallback(
     () =>
@@ -688,13 +690,16 @@ export function OwnerListingsView() {
   }
 
   async function handleDelete(id: string) {
-    if (!window.confirm("Delete this listing? This cannot be undone.")) return;
+    setDeleteBusy(true);
     try {
       await apiFetch(`/api/listings/${id}`, { method: "DELETE" });
       toast.success("Listing deleted.");
+      setDeleteTarget(null);
       await load();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not delete listing.");
+    } finally {
+      setDeleteBusy(false);
     }
   }
 
@@ -787,7 +792,7 @@ export function OwnerListingsView() {
                   <button
                     type="button"
                     title="Delete"
-                    onClick={() => handleDelete(item.id)}
+                    onClick={() => setDeleteTarget(item.id)}
                     className="table-icon text-red-600"
                   >
                     <Trash2 size={15} />
@@ -798,6 +803,18 @@ export function OwnerListingsView() {
           ))}
         </tbody>
       </TableFrame>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete this listing?"
+        description="Listings with historical orders are archived to preserve order records; otherwise they are permanently deleted."
+        confirmLabel="Delete Listing"
+        busy={deleteBusy}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => {
+          if (deleteTarget) void handleDelete(deleteTarget);
+        }}
+      />
 
       {editing && (
         <Modal title="Edit listing" onClose={() => setEditing(null)}>

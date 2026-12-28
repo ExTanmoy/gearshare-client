@@ -10,21 +10,41 @@ if (!mongoUri) throw new Error("MONGODB_URI is required for Better Auth.");
 const globalForMongo = globalThis as typeof globalThis & {
   gearshareAuthMongo?: MongoClient;
 };
-const client = globalForMongo.gearshareAuthMongo ?? new MongoClient(mongoUri);
-if (process.env.NODE_ENV !== "production")
-  globalForMongo.gearshareAuthMongo = client;
+
+// Reuse a single MongoClient across HMR reloads and serverless invocations to prevent MongoTopologyClosedError
+const client =
+  globalForMongo.gearshareAuthMongo ??
+  new MongoClient(mongoUri, {
+    maxPoolSize: 10,
+    minPoolSize: 1,
+    serverSelectionTimeoutMS: 10_000,
+    connectTimeoutMS: 10_000,
+    socketTimeoutMS: 45_000,
+    retryWrites: true,
+    retryReads: true,
+  });
+
+globalForMongo.gearshareAuthMongo = client;
 
 const database = client.db(process.env.DB_NAME || "gearshare");
-const appUrl = (process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(
-  /\/$/,
-  "",
+const appUrl = (
+  process.env.BETTER_AUTH_URL ||
+  process.env.NEXT_PUBLIC_APP_URL ||
+  "http://localhost:3000"
+).replace(/\/$/, "");
+
+const trustedOrigins = Array.from(
+  new Set(
+    [appUrl, process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "")]
+      .filter((origin): origin is string => Boolean(origin)),
+  ),
 );
 
 export const auth = betterAuth({
   appName: "GearShare",
   baseURL: appUrl,
   secret: process.env.BETTER_AUTH_SECRET,
-  trustedOrigins: [appUrl],
+  trustedOrigins,
   database: mongodbAdapter(database, { client }),
   emailAndPassword: {
     enabled: true,
@@ -61,7 +81,12 @@ export const auth = betterAuth({
       address: { type: "string", required: false, input: false },
       businessName: { type: "string", required: false, input: false },
       businessDescription: { type: "string", required: false, input: false },
-      isBanned: { type: "boolean", required: false, defaultValue: false, input: false },
+      isBanned: {
+        type: "boolean",
+        required: false,
+        defaultValue: false,
+        input: false,
+      },
     },
   },
   databaseHooks: {

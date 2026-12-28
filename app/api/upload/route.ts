@@ -2,6 +2,15 @@ import { NextRequest, NextResponse } from "next/server";
 
 export const runtime = "nodejs";
 
+const ALLOWED_IMAGE_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+]);
+const MAX_IMAGE_BYTES = 7 * 1024 * 1024;
+const MAX_BASE64_LENGTH = Math.ceil((MAX_IMAGE_BYTES * 4) / 3) + 128;
+
 export async function POST(request: NextRequest) {
   try {
     const apiKey = process.env.IMGBB_API_KEY;
@@ -29,13 +38,13 @@ export async function POST(request: NextRequest) {
           { status: 400 },
         );
       }
-      if (!file.type.startsWith("image/")) {
+      if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
         return NextResponse.json(
-          { error: "Only image files are supported." },
+          { error: "Only JPG, PNG, WebP, or GIF image files are supported." },
           { status: 400 },
         );
       }
-      if (file.size > 7 * 1024 * 1024) {
+      if (file.size > MAX_IMAGE_BYTES) {
         return NextResponse.json(
           { error: "Image size must be under 7MB." },
           { status: 413 },
@@ -48,16 +57,22 @@ export async function POST(request: NextRequest) {
         image?: string;
         name?: string;
       };
-      if (!body.image) {
+      if (!body.image || typeof body.image !== "string") {
         return NextResponse.json(
           { error: "Image data is required." },
           { status: 400 },
         );
       }
       base64Image = body.image.replace(
-        /^data:image\/[a-zA-Z0-9.+-]+;base64,/,
+        /^data:image\/(?:jpeg|jpg|png|webp|gif);base64,/i,
         "",
       );
+      if (base64Image.length > MAX_BASE64_LENGTH) {
+        return NextResponse.json(
+          { error: "Image size must be under 7MB." },
+          { status: 413 },
+        );
+      }
       if (body.name) name = body.name;
     }
 

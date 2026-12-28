@@ -169,7 +169,7 @@ export function SiteFooter() {
 
       <div className="border-t border-white/10">
         <div className="container-shell flex flex-col justify-between gap-3 py-5 text-xs text-white/45 sm:flex-row">
-          <span>
+          <span suppressHydrationWarning>
             © {new Date().getFullYear()} GearShare Marketplace. All rights reserved.
           </span>
           <span>Verified owners · Moderated listings · Secure Stripe checkout</span>

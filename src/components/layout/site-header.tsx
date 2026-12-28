@@ -282,15 +282,18 @@ export function SiteHeader() {
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={() => setMobileOpen(!mobileOpen)}
-          className="grid size-10 place-items-center rounded-full border border-ink/10 lg:hidden"
-          aria-label="Toggle navigation"
-          aria-expanded={mobileOpen}
-        >
-          {mobileOpen ? <X size={20} /> : <Menu size={20} />}
-        </button>
+        <div className="flex items-center gap-2 lg:hidden">
+          {session && <NotificationsBell />}
+          <button
+            type="button"
+            onClick={() => setMobileOpen(!mobileOpen)}
+            className="grid size-10 place-items-center rounded-full border border-ink/10"
+            aria-label="Toggle navigation"
+            aria-expanded={mobileOpen}
+          >
+            {mobileOpen ? <X size={20} /> : <Menu size={20} />}
+          </button>
+        </div>
       </div>
 
       {mobileOpen && (

@@ -22,7 +22,7 @@ import { ImageUploader } from "@/components/ui/image-uploader";
 import { apiFetch, formatDate, formatMoney, titleCase } from "@/lib/api";
 import { toast } from "@/lib/toast";
 import type { Order, OwnerApplication, Review, WishlistEntry } from "@/lib/types";
-import { Field, Modal, PageIntro, StatusPill, TableFrame } from "./shared";
+import { ConfirmDialog, Field, Modal, PageIntro, StatusPill, TableFrame } from "./shared";
 
 type CustomerAnalytics = {
   totalOrders: number;
@@ -303,25 +303,37 @@ export function CustomerOrdersView() {
     void load();
   }, [load]);
 
+  const [confirmState, setConfirmState] = useState<{
+    id: string;
+    action: "cancel" | "deliver";
+  } | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
+
   async function cancelOrder(id: string) {
-    if (!window.confirm("Cancel this pending order?")) return;
+    setConfirmBusy(true);
     try {
       await apiFetch(`/api/orders/${id}/cancel`, { method: "PATCH" });
       toast.success("Order cancelled.");
+      setConfirmState(null);
       await load();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not cancel order.");
+    } finally {
+      setConfirmBusy(false);
     }
   }
 
   async function markDelivered(id: string) {
-    if (!window.confirm("Confirm you have received this item?")) return;
+    setConfirmBusy(true);
     try {
       await apiFetch(`/api/orders/${id}/deliver`, { method: "PATCH" });
       toast.success("Order marked as delivered! You can now leave a review.");
+      setConfirmState(null);
       await load();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not update order.");
+    } finally {
+      setConfirmBusy(false);
     }
   }
 
@@ -429,7 +441,7 @@ export function CustomerOrdersView() {
                   {["shipped", "confirmed"].includes(order.status) && (
                     <button
                       type="button"
-                      onClick={() => markDelivered(order.id)}
+                      onClick={() => setConfirmState({ id: order.id, action: "deliver" })}
                       className="text-xs font-bold text-olive hover:underline"
                     >
                       Mark delivered
@@ -452,7 +464,7 @@ export function CustomerOrdersView() {
                   {order.status === "pending" && (
                     <button
                       type="button"
-                      onClick={() => cancelOrder(order.id)}
+                      onClick={() => setConfirmState({ id: order.id, action: "cancel" })}
                       className="text-xs font-bold text-red-600 hover:underline"
                     >
                       Cancel
@@ -464,6 +476,34 @@ export function CustomerOrdersView() {
           ))}
         </tbody>
       </TableFrame>
+
+      <ConfirmDialog
+        open={Boolean(confirmState)}
+        title={
+          confirmState?.action === "cancel"
+            ? "Cancel this pending order?"
+            : "Confirm item delivery?"
+        }
+        description={
+          confirmState?.action === "cancel"
+            ? "This cancels your unpaid pending order. You can always place a new order later."
+            : "Confirm that you have received this item. After confirming, you can leave a verified review."
+        }
+        confirmLabel={
+          confirmState?.action === "cancel" ? "Cancel Order" : "Confirm Delivery"
+        }
+        destructive={confirmState?.action === "cancel"}
+        busy={confirmBusy}
+        onCancel={() => setConfirmState(null)}
+        onConfirm={() => {
+          if (!confirmState) return;
+          if (confirmState.action === "cancel") {
+            void cancelOrder(confirmState.id);
+          } else {
+            void markDelivered(confirmState.id);
+          }
+        }}
+      />
 
       {reviewOrder && (
         <Modal
@@ -517,6 +557,8 @@ export function CustomerOrderDetailsView({ orderId }: { orderId: string }) {
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
   const [reviewOpen, setReviewOpen] = useState(false);
+  const [deliverConfirmOpen, setDeliverConfirmOpen] = useState(false);
+  const [deliverBusy, setDeliverBusy] = useState(false);
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
@@ -535,13 +577,17 @@ export function CustomerOrderDetailsView({ orderId }: { orderId: string }) {
   }, [load]);
 
   async function markDelivered() {
-    if (!order || !window.confirm("Confirm you have received this item?")) return;
+    if (!order) return;
+    setDeliverBusy(true);
     try {
       await apiFetch(`/api/orders/${order.id}/deliver`, { method: "PATCH" });
       toast.success("Order marked as delivered! You can now leave a review.");
+      setDeliverConfirmOpen(false);
       await load();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not update order.");
+    } finally {
+      setDeliverBusy(false);
     }
   }
 
@@ -808,7 +854,7 @@ export function CustomerOrderDetailsView({ orderId }: { orderId: string }) {
             {["shipped", "confirmed"].includes(order.status) && (
               <Button
                 type="button"
-                onClick={markDelivered}
+                onClick={() => setDeliverConfirmOpen(true)}
                 className="btn-dark rounded-full"
               >
                 <CheckCircle2 size={15} /> Mark as Delivered
@@ -883,6 +929,17 @@ export function CustomerOrderDetailsView({ orderId }: { orderId: string }) {
           </div>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={deliverConfirmOpen}
+        title="Confirm item delivery?"
+        description="Confirm that you have received this item. After confirming, you can submit a verified review."
+        confirmLabel="Confirm Delivery"
+        destructive={false}
+        busy={deliverBusy}
+        onCancel={() => setDeliverConfirmOpen(false)}
+        onConfirm={() => void markDelivered()}
+      />
 
       {reviewOpen && (
         <Modal

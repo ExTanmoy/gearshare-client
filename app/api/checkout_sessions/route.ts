@@ -10,7 +10,12 @@ export async function POST(req: Request) {
     const body = await req.json();
     const headersList = await headers();
     const authHeader = headersList.get("authorization");
-    const origin = headersList.get("origin") || "http://localhost:3000";
+    const fallbackOrigin = (
+      process.env.NEXT_PUBLIC_APP_URL ||
+      process.env.BETTER_AUTH_URL ||
+      "http://localhost:3000"
+    ).replace(/\/$/, "");
+    const origin = headersList.get("origin") || fallbackOrigin;
 
     if (!authHeader) {
       return NextResponse.json(

@@ -48,16 +48,16 @@ export function AuthCard({
           </h2>
           <p className="mt-6 max-w-sm text-sm leading-7 text-white/60">
             {mode === "login"
-              ? "Your next project, rental request or equipment listing is only a sign-in away."
-              : "Join a community that helps good equipment get used and good ideas get moving."}
+              ? "Your orders, saved gear, and seller listings are only a sign-in away."
+              : "Join a trusted marketplace for buying and selling verified equipment."}
           </p>
           <div className="mt-10 flex items-center gap-3 text-xs font-semibold text-white/65">
-            <ShieldCheck className="text-lime" size={17} /> A more considered
-            way to rent and share equipment
+            <ShieldCheck className="text-lime" size={17} /> A safer way to buy
+            and sell pre-owned gear
           </div>
         </div>
-        <p className="relative z-10 text-xs text-white/40">
-          © {new Date().getFullYear()} Gearshare
+        <p className="relative z-10 text-xs text-white/40" suppressHydrationWarning>
+          © {new Date().getFullYear()} GearShare
         </p>
         <div className="auth-aside-orb" />
       </div>

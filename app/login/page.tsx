@@ -60,7 +60,7 @@ export default function LoginPage() {
     <AuthCard
       mode="login"
       title="Welcome back."
-      description="Sign in to manage your rentals, listings and next big idea."
+      description="Sign in to manage your orders, listings, and marketplace account."
       footer={
         <>
           New to Gearshare?{" "}

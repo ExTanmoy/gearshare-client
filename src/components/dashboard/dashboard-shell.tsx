@@ -24,14 +24,14 @@ import {
   Users,
 } from "lucide-react";
 import { useSession, signOut } from "@/lib/auth-client";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, ApiError } from "@/lib/api";
 import type { OwnerStatus, UserRole } from "@/lib/types";
 
-type NavItem = { href: string; label: string; icon: typeof Home };
+type NavItem = { href: string; label: string; icon: typeof Home; exact?: boolean };
 
 const navigation: Record<UserRole, NavItem[]> = {
   customer: [
-    { href: "/dashboard/customer", label: "Overview", icon: Home },
+    { href: "/dashboard/customer", label: "Overview", icon: Home, exact: true },
     { href: "/dashboard/customer/orders", label: "My Orders", icon: ClipboardList },
     { href: "/dashboard/customer/reviews", label: "My Reviews", icon: Star },
     { href: "/dashboard/customer/wishlist", label: "Wishlist", icon: Heart },
@@ -39,16 +39,16 @@ const navigation: Record<UserRole, NavItem[]> = {
     { href: "/dashboard/profile", label: "Profile Settings", icon: UserRound },
   ],
   owner: [
-    { href: "/dashboard/owner", label: "Overview", icon: Home },
+    { href: "/dashboard/owner", label: "Overview", icon: Home, exact: true },
     { href: "/dashboard/owner/listings/create", label: "Create Listing", icon: Plus },
-    { href: "/dashboard/owner/listings", label: "My Listings", icon: Package },
+    { href: "/dashboard/owner/listings", label: "My Listings", icon: Package, exact: true },
     { href: "/dashboard/owner/sales", label: "My Sales", icon: ClipboardList },
     { href: "/dashboard/owner/purchases", label: "My Purchases", icon: CreditCard },
     { href: "/dashboard/customer/wishlist", label: "Wishlist", icon: Heart },
     { href: "/dashboard/profile", label: "Profile Settings", icon: UserRound },
   ],
   admin: [
-    { href: "/dashboard/admin", label: "Overview", icon: Home },
+    { href: "/dashboard/admin", label: "Overview", icon: Home, exact: true },
     { href: "/dashboard/admin/users", label: "Users", icon: Users },
     { href: "/dashboard/admin/owners", label: "Owners", icon: Store },
     { href: "/dashboard/admin/applications", label: "Owner Apps", icon: UserCheck },
@@ -68,6 +68,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
   const [liveRole, setLiveRole] = useState<UserRole | null>(null);
   const [ownerStatus, setOwnerStatus] = useState<OwnerStatus>("none");
+  const [roleResolved, setRoleResolved] = useState(false);
 
   useEffect(() => {
     if (!isPending && !session) {
@@ -76,24 +77,46 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     }
     if (!session) return;
 
+    let cancelled = false;
     apiFetch<{ user: { role: UserRole; ownerStatus: OwnerStatus } }>("/api/auth/me")
       .then((res) => {
+        if (cancelled) return;
         if (res.user) {
           setLiveRole(res.user.role);
           setOwnerStatus(res.user.ownerStatus || "none");
         }
+        setRoleResolved(true);
       })
-      .catch(() => {
-        // Fallback to session claims on transient API failure (never log user out)
+      .catch((err) => {
+        if (cancelled) return;
+        // Only treat explicit 401 as unauthenticated — never log out on network errors
+        if (err instanceof ApiError && err.status === 401 && !err.isNetworkError) {
+          router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+          return;
+        }
         const r = session.user.role;
         setLiveRole(r === "admin" || r === "owner" ? r : "customer");
+        setRoleResolved(true);
       });
+
+    return () => {
+      cancelled = true;
+    };
   }, [isPending, session, router, pathname]);
 
-  if (isPending || !session) {
+  if (isPending || !session || !roleResolved) {
     return (
-      <div className="container-shell py-24">
-        <div className="h-64 animate-pulse rounded-3xl bg-sand" />
+      <div className="dashboard-layout bg-[#f4f4ef]">
+        <div className="hidden w-[252px] shrink-0 animate-pulse bg-forest lg:block" />
+        <div className="flex-1 p-5 sm:p-8 lg:p-10">
+          <div className="h-16 animate-pulse rounded-2xl bg-sand" />
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="h-28 animate-pulse rounded-2xl bg-sand" />
+            ))}
+          </div>
+          <div className="mt-6 h-72 animate-pulse rounded-3xl bg-sand" />
+        </div>
       </div>
     );
   }
@@ -125,21 +148,21 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         <div className="mb-4 px-3">
           <p className="eyebrow text-white/35">Workspace</p>
         </div>
-        <nav className="space-y-1">
+        <nav className="space-y-1" aria-label="Dashboard navigation">
           {links.map((link) => {
             const Icon = link.icon;
-            const active =
-              pathname === link.href ||
-              (link.href !== "/dashboard" && pathname.startsWith(link.href));
+            const active = link.exact
+              ? pathname === link.href
+              : pathname === link.href || pathname.startsWith(`${link.href}/`);
             return (
               <Link
                 key={link.href}
                 href={link.href}
                 className={`dashboard-nav-link ${active ? "dashboard-nav-active" : ""}`}
               >
-                <Icon size={17} />
-                <span>{link.label}</span>
-                {active && <ChevronRight size={14} className="ml-auto" />}
+                <Icon size={17} className="shrink-0" />
+                <span className="whitespace-nowrap">{link.label}</span>
+                {active && <ChevronRight size={14} className="ml-auto hidden lg:block" />}
               </Link>
             );
           })}
@@ -171,10 +194,11 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
         <div className="mt-auto pt-8">
           <button
+            type="button"
             onClick={logout}
             className="dashboard-nav-link w-full text-white/55 hover:text-white"
           >
-            <LogOut size={17} />
+            <LogOut size={17} className="shrink-0" />
             <span>Sign out</span>
           </button>
           <Link
