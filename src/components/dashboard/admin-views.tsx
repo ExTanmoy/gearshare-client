@@ -501,14 +501,22 @@ export function AdminListingsView() {
   const [items, setItems] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("all");
+  const [search, setSearch] = useState("");
 
   const load = useCallback(
-    () =>
-      apiFetch<{ items: Listing[] }>("/api/listings/admin/all")
+    () => {
+      const params = new URLSearchParams();
+      if (filter !== "all") params.set("status", filter);
+      if (search.trim()) params.set("search", search.trim());
+      const qs = params.toString();
+      return apiFetch<{ items: Listing[] }>(
+        `/api/listings/admin/all${qs ? `?${qs}` : ""}`,
+      )
         .then((res) => setItems(res.items || []))
         .catch((err) => toast.error(err.message))
-        .finally(() => setLoading(false)),
-    [],
+        .finally(() => setLoading(false));
+    },
+    [filter, search],
   );
 
   useEffect(() => {
@@ -529,41 +537,49 @@ export function AdminListingsView() {
   }
 
   async function remove(id: string) {
-    if (!window.confirm("Delete this listing?")) return;
+    if (!window.confirm("Remove this listing?")) return;
     try {
       await apiFetch(`/api/listings/${id}`, { method: "DELETE" });
-      toast.success("Listing deleted.");
+      toast.success("Listing removed.");
       await load();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not delete listing.");
     }
   }
 
-  const visible =
-    filter === "all" ? items : items.filter((i) => i.status === filter);
+  const visible = items;
 
   return (
     <>
       <PageIntro
         eyebrow="Admin workspace"
         title="Listings moderation."
-        description="Approve, reject, feature, or remove marketplace listings."
+        description="Search, filter, approve, reject, feature, or remove marketplace listings."
       />
-      <div className="mb-4 flex flex-wrap gap-2">
-        {["all", "pending", "approved", "active", "sold", "rejected"].map((val) => (
-          <button
-            key={val}
-            type="button"
-            onClick={() => setFilter(val)}
-            className={`rounded-full px-4 py-2 text-[11px] font-extrabold capitalize ${
-              filter === val
-                ? "bg-forest text-white"
-                : "border border-ink/10 bg-white text-muted-foreground"
-            }`}
-          >
-            {val}
-          </button>
-        ))}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2">
+          {["all", "pending", "approved", "active", "sold", "rejected", "removed"].map((val) => (
+            <button
+              key={val}
+              type="button"
+              onClick={() => setFilter(val)}
+              className={`rounded-full px-4 py-2 text-[11px] font-extrabold capitalize ${
+                filter === val
+                  ? "bg-forest text-white"
+                  : "border border-ink/10 bg-white text-muted-foreground"
+              }`}
+            >
+              {val}
+            </button>
+          ))}
+        </div>
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search listings…"
+          aria-label="Search admin listings"
+          className="mini-filter min-w-56"
+        />
       </div>
       <TableFrame
         loading={loading}

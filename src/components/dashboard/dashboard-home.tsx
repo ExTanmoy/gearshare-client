@@ -162,10 +162,10 @@ export function DashboardHome() {
         </div>
         {role === "owner" && (
           <Link
-            href="/dashboard/owner/add-listing"
+            href="/dashboard/owner/listings/create"
             className="btn-dark inline-flex h-11 items-center gap-2 rounded-full px-6 text-xs font-bold"
           >
-            <Package size={16} /> Add Listing
+            <Package size={16} /> Create Listing
           </Link>
         )}
       </div>
@@ -252,7 +252,7 @@ export function DashboardHome() {
 
           <div className="grid gap-4 md:grid-cols-2">
             <QuickLink title="Manage my listings" body="Edit details, images, and monitor admin approval status." href="/dashboard/owner/listings" icon={Package} />
-            <QuickLink title="Process seller orders" body="Confirm, ship, and track orders from buyers." href="/dashboard/owner/orders" icon={ClipboardList} />
+            <QuickLink title="Process seller orders" body="Confirm, ship, and track orders from buyers." href="/dashboard/owner/sales" icon={ClipboardList} />
           </div>
         </>
       ) : (

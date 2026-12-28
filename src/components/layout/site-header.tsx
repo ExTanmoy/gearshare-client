@@ -1,93 +1,282 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ArrowUpRight, CircleUserRound, Menu, Package, X } from "lucide-react";
-import { useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
+import {
+  ArrowUpRight,
+  ChevronDown,
+  ClipboardList,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Package,
+  Search,
+  Settings,
+  UserRound,
+  X,
+} from "lucide-react";
 import { signOut, useSession } from "@/lib/auth-client";
-import { Button } from "@/components/ui/button";
+import { apiFetch } from "@/lib/api";
 import { NotificationsBell } from "@/components/layout/notifications-bell";
+import type { UserRole } from "@/lib/types";
 
 const links = [
   { href: "/", label: "Home" },
-  { href: "/listings", label: "Marketplace" },
-  { href: "/about", label: "How it works" },
+  { href: "/listings", label: "Browse Listings" },
+  { href: "/categories", label: "Categories" },
+  { href: "/about", label: "About Us" },
+  { href: "/contact", label: "Contact" },
 ];
 
 export function SiteHeader() {
   const pathname = usePathname();
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [liveRole, setLiveRole] = useState<UserRole | null>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
   const { data: session, isPending } = useSession();
+
+  useEffect(() => {
+    if (!session) return;
+    let cancelled = false;
+    apiFetch<{ user: { role: UserRole } }>("/api/auth/me")
+      .then((res) => {
+        if (!cancelled && res.user?.role) setLiveRole(res.user.role);
+      })
+      .catch(() => {
+        // fallback to session role
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [session]);
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target as Node)
+      ) {
+        setMenuOpen(false);
+      }
+    }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+        setMobileOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, []);
+
+  const sessionRole: UserRole =
+    session?.user?.role === "admin" || session?.user?.role === "owner"
+      ? session.user.role
+      : "customer";
+  const role: UserRole = session ? liveRole || sessionRole : "customer";
+
+  const dashboardHref =
+    role === "admin"
+      ? "/dashboard"
+      : role === "owner"
+        ? "/dashboard/owner"
+        : "/dashboard/customer";
 
   async function handleSignOut() {
     await signOut();
-    setOpen(false);
+    setMobileOpen(false);
+    setMenuOpen(false);
     router.push("/");
     router.refresh();
   }
 
+  function handleSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const q = searchQuery.trim();
+    setMobileOpen(false);
+    router.push(q ? `/listings?search=${encodeURIComponent(q)}` : "/listings");
+  }
+
   return (
     <header className="site-header sticky top-0 z-50">
-      <div className="container-shell flex h-[76px] items-center justify-between gap-5">
+      <div className="container-shell flex h-[76px] items-center justify-between gap-4">
         <Link
           href="/"
-          className="inline-flex items-center gap-3"
+          className="inline-flex shrink-0 items-center gap-2.5"
           aria-label="GearShare home"
         >
           <span className="brand-mark">
-            <Package size={21} strokeWidth={2.4} />
+            <Package size={20} strokeWidth={2.4} />
           </span>
-          <span className="font-heading text-[21px] font-extrabold tracking-[-0.06em]">
+          <span className="font-heading text-[20px] font-extrabold tracking-[-0.06em]">
             gearshare<span className="text-lime">.</span>
           </span>
         </Link>
 
         <nav
-          className="hidden items-center gap-8 lg:flex"
+          className="hidden items-center gap-6 xl:flex"
           aria-label="Main navigation"
         >
-          {links.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className={`nav-link ${pathname === link.href ? "nav-link-active" : ""}`}
-            >
-              {link.label}
-            </Link>
-          ))}
+          {links.map((link) => {
+            const active =
+              link.href === "/"
+                ? pathname === "/"
+                : pathname.startsWith(link.href);
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                className={`nav-link whitespace-nowrap ${active ? "nav-link-active" : ""}`}
+              >
+                {link.label}
+              </Link>
+            );
+          })}
         </nav>
 
-        <div className="hidden items-center gap-3 lg:flex">
+        <form
+          onSubmit={handleSearch}
+          className="hidden max-w-60 flex-1 items-center gap-2 rounded-full border border-ink/10 bg-white/80 px-3.5 py-1.5 transition-colors focus-within:border-olive/50 lg:flex"
+          role="search"
+        >
+          <Search size={15} className="shrink-0 text-muted-foreground" />
+          <input
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search gear…"
+            aria-label="Search listings"
+            className="w-full bg-transparent text-xs text-ink outline-none placeholder:text-muted-foreground"
+          />
+        </form>
+
+        <div className="hidden items-center gap-2.5 lg:flex">
           {isPending ? (
             <div className="h-9 w-28 animate-pulse rounded-full bg-muted" />
           ) : session ? (
             <>
               <NotificationsBell />
-              <Link
-                href="/dashboard"
-                className="nav-link flex items-center gap-2"
-              >
-                <CircleUserRound size={17} /> Dashboard
-              </Link>
-              <Button
-                variant="outline"
-                className="rounded-full border-ink/15 px-5"
-                onClick={handleSignOut}
-              >
-                Sign out
-              </Button>
+              <div className="relative" ref={dropdownRef}>
+                <button
+                  type="button"
+                  onClick={() => setMenuOpen((prev) => !prev)}
+                  aria-expanded={menuOpen}
+                  aria-haspopup="menu"
+                  className="inline-flex h-10 items-center gap-2 rounded-full border border-ink/10 bg-white pl-1.5 pr-3 text-xs font-bold text-ink transition-colors hover:border-olive/35"
+                >
+                  <span className="relative grid size-7 place-items-center overflow-hidden rounded-full bg-sand text-forest">
+                    {session.user.image ? (
+                      <Image
+                        src={session.user.image}
+                        alt={session.user.name || "User"}
+                        width={28}
+                        height={28}
+                        unoptimized
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <UserRound size={15} />
+                    )}
+                  </span>
+                  <span className="max-w-24 truncate">
+                    {session.user.name?.split(" ")[0] || "Account"}
+                  </span>
+                  <ChevronDown
+                    size={14}
+                    className={`transition-transform ${menuOpen ? "rotate-180" : ""}`}
+                  />
+                </button>
+
+                {menuOpen && (
+                  <div
+                    role="menu"
+                    className="absolute right-0 mt-2 w-56 overflow-hidden rounded-2xl border border-ink/10 bg-white p-1.5 shadow-xl"
+                  >
+                    <div className="border-b border-ink/10 px-3 py-2.5">
+                      <p className="truncate text-xs font-extrabold text-ink">
+                        {session.user.name || "Member"}
+                      </p>
+                      <p className="mt-0.5 text-[10px] font-bold uppercase tracking-widest text-olive">
+                        {role}
+                      </p>
+                    </div>
+                    <div className="py-1">
+                      <Link
+                        role="menuitem"
+                        href={dashboardHref}
+                        onClick={() => setMenuOpen(false)}
+                        className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-ink hover:bg-sand"
+                      >
+                        <LayoutDashboard size={15} className="text-olive" />
+                        Dashboard
+                      </Link>
+                      {role === "owner" && (
+                        <Link
+                          role="menuitem"
+                          href="/dashboard/owner/listings"
+                          onClick={() => setMenuOpen(false)}
+                          className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-ink hover:bg-sand"
+                        >
+                          <Package size={15} className="text-olive" />
+                          My Listings
+                        </Link>
+                      )}
+                      <Link
+                        role="menuitem"
+                        href={
+                          role === "owner"
+                            ? "/dashboard/owner/purchases"
+                            : "/dashboard/customer/orders"
+                        }
+                        onClick={() => setMenuOpen(false)}
+                        className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-ink hover:bg-sand"
+                      >
+                        <ClipboardList size={15} className="text-olive" />
+                        My Orders
+                      </Link>
+                      <Link
+                        role="menuitem"
+                        href="/dashboard/profile"
+                        onClick={() => setMenuOpen(false)}
+                        className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-ink hover:bg-sand"
+                      >
+                        <Settings size={15} className="text-olive" />
+                        Profile Settings
+                      </Link>
+                    </div>
+                    <div className="border-t border-ink/10 pt-1">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={handleSignOut}
+                        className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-red-600 hover:bg-red-50"
+                      >
+                        <LogOut size={15} />
+                        Logout
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
             </>
           ) : (
             <>
-              <Link href="/login" className="nav-link">
-                Log in
+              <Link href="/login" className="nav-link whitespace-nowrap">
+                Login
               </Link>
               <Link
                 href="/register"
-                className="btn-dark inline-flex h-10 items-center gap-2 rounded-full px-5 text-xs font-bold"
+                className="btn-dark inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-5 text-xs font-bold"
               >
-                Get started <ArrowUpRight size={16} />
+                Register <ArrowUpRight size={15} />
               </Link>
             </>
           )}
@@ -95,62 +284,110 @@ export function SiteHeader() {
 
         <button
           type="button"
-          onClick={() => setOpen(!open)}
+          onClick={() => setMobileOpen(!mobileOpen)}
           className="grid size-10 place-items-center rounded-full border border-ink/10 lg:hidden"
           aria-label="Toggle navigation"
+          aria-expanded={mobileOpen}
         >
-          {open ? <X size={20} /> : <Menu size={20} />}
+          {mobileOpen ? <X size={20} /> : <Menu size={20} />}
         </button>
       </div>
 
-      {open && (
+      {mobileOpen && (
         <div className="border-t border-ink/10 bg-paper px-5 py-5 lg:hidden">
-          <nav className="container-shell flex flex-col gap-4">
-            {links.map((link) => (
-              <Link
-                onClick={() => setOpen(false)}
-                key={link.href}
-                href={link.href}
-                className="nav-link"
-              >
-                {link.label}
-              </Link>
-            ))}
-            {session ? (
-              <>
+          <div className="container-shell space-y-5">
+            <form
+              onSubmit={handleSearch}
+              className="flex items-center gap-2 rounded-full border border-ink/10 bg-white px-4 py-2.5"
+              role="search"
+            >
+              <Search size={16} className="shrink-0 text-muted-foreground" />
+              <input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search listings…"
+                className="w-full bg-transparent text-sm text-ink outline-none placeholder:text-muted-foreground"
+              />
+            </form>
+
+            <nav className="flex flex-col gap-3">
+              {links.map((link) => (
                 <Link
-                  onClick={() => setOpen(false)}
-                  href="/dashboard"
-                  className="nav-link"
+                  onClick={() => setMobileOpen(false)}
+                  key={link.href}
+                  href={link.href}
+                  className="nav-link py-1"
                 >
-                  Dashboard
+                  {link.label}
                 </Link>
-                <button
-                  onClick={handleSignOut}
-                  className="text-left text-sm font-semibold"
-                >
-                  Sign out
-                </button>
-              </>
-            ) : (
-              <>
-                <Link
-                  onClick={() => setOpen(false)}
-                  href="/login"
-                  className="nav-link"
-                >
-                  Log in
-                </Link>
-                <Link
-                  onClick={() => setOpen(false)}
-                  href="/register"
-                  className="text-sm font-bold text-forest"
-                >
-                  Create account ↗
-                </Link>
-              </>
-            )}
-          </nav>
+              ))}
+            </nav>
+
+            <div className="flex flex-col gap-3 border-t border-ink/10 pt-4">
+              {session ? (
+                <>
+                  <Link
+                    onClick={() => setMobileOpen(false)}
+                    href={dashboardHref}
+                    className="nav-link py-1"
+                  >
+                    Dashboard ({role})
+                  </Link>
+                  {role === "owner" && (
+                    <Link
+                      onClick={() => setMobileOpen(false)}
+                      href="/dashboard/owner/listings"
+                      className="nav-link py-1"
+                    >
+                      My Listings
+                    </Link>
+                  )}
+                  <Link
+                    onClick={() => setMobileOpen(false)}
+                    href={
+                      role === "owner"
+                        ? "/dashboard/owner/purchases"
+                        : "/dashboard/customer/orders"
+                    }
+                    className="nav-link py-1"
+                  >
+                    My Orders
+                  </Link>
+                  <Link
+                    onClick={() => setMobileOpen(false)}
+                    href="/dashboard/profile"
+                    className="nav-link py-1"
+                  >
+                    Profile Settings
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={handleSignOut}
+                    className="py-1 text-left text-sm font-bold text-red-600"
+                  >
+                    Logout
+                  </button>
+                </>
+              ) : (
+                <>
+                  <Link
+                    onClick={() => setMobileOpen(false)}
+                    href="/login"
+                    className="nav-link py-1"
+                  >
+                    Login
+                  </Link>
+                  <Link
+                    onClick={() => setMobileOpen(false)}
+                    href="/register"
+                    className="btn-dark inline-flex h-11 items-center justify-center rounded-full px-5 text-xs font-bold"
+                  >
+                    Register ↗
+                  </Link>
+                </>
+              )}
+            </div>
+          </div>
         </div>
       )}
     </header>

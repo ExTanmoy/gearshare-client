@@ -31,20 +31,21 @@ type NavItem = { href: string; label: string; icon: typeof Home };
 
 const navigation: Record<UserRole, NavItem[]> = {
   customer: [
-    { href: "/dashboard", label: "Overview", icon: Home },
+    { href: "/dashboard/customer", label: "Overview", icon: Home },
     { href: "/dashboard/customer/orders", label: "My Orders", icon: ClipboardList },
+    { href: "/dashboard/customer/reviews", label: "My Reviews", icon: Star },
     { href: "/dashboard/customer/wishlist", label: "Wishlist", icon: Heart },
     { href: "/dashboard/become-owner", label: "Become an Owner", icon: Store },
-    { href: "/dashboard/profile", label: "My Profile", icon: UserRound },
+    { href: "/dashboard/profile", label: "Profile Settings", icon: UserRound },
   ],
   owner: [
-    { href: "/dashboard", label: "Overview", icon: Home },
-    { href: "/dashboard/owner/add-listing", label: "Add Listing", icon: Plus },
+    { href: "/dashboard/owner", label: "Overview", icon: Home },
+    { href: "/dashboard/owner/listings/create", label: "Create Listing", icon: Plus },
     { href: "/dashboard/owner/listings", label: "My Listings", icon: Package },
-    { href: "/dashboard/owner/orders", label: "Seller Orders", icon: ClipboardList },
-    { href: "/dashboard/customer/orders", label: "My Purchases", icon: CreditCard },
+    { href: "/dashboard/owner/sales", label: "My Sales", icon: ClipboardList },
+    { href: "/dashboard/owner/purchases", label: "My Purchases", icon: CreditCard },
     { href: "/dashboard/customer/wishlist", label: "Wishlist", icon: Heart },
-    { href: "/dashboard/profile", label: "My Profile", icon: UserRound },
+    { href: "/dashboard/profile", label: "Profile Settings", icon: UserRound },
   ],
   admin: [
     { href: "/dashboard", label: "Overview", icon: Home },
@@ -55,7 +56,7 @@ const navigation: Record<UserRole, NavItem[]> = {
     { href: "/dashboard/admin/orders", label: "Orders", icon: ClipboardList },
     { href: "/dashboard/admin/payments", label: "Payments", icon: CreditCard },
     { href: "/dashboard/admin/reviews", label: "Reviews", icon: Star },
-    { href: "/dashboard/profile", label: "My Profile", icon: UserRound },
+    { href: "/dashboard/profile", label: "Profile Settings", icon: UserRound },
   ],
 };
 

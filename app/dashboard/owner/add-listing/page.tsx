@@ -1,5 +1,5 @@
-import { AddListingView } from "@/components/dashboard/owner-views";
+import { redirect } from "next/navigation";
 
-export default function AddListingPage() {
-  return <AddListingView />;
+export default function AddListingRedirect() {
+  redirect("/dashboard/owner/listings/create");
 }

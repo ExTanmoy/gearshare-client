@@ -1,7 +1,13 @@
 export type UserRole = "customer" | "owner" | "admin";
 export type OwnerStatus = "none" | "pending" | "approved" | "rejected";
 export type ListingCondition = "new" | "like-new" | "used" | "refurbished";
-export type ListingStatus = "pending" | "approved" | "rejected" | "sold" | "active";
+export type ListingStatus =
+  | "pending"
+  | "approved"
+  | "rejected"
+  | "sold"
+  | "active"
+  | "removed";
 export type OrderStatus =
   | "pending"
   | "confirmed"
@@ -67,6 +73,8 @@ export interface Listing {
   views: number;
   rating?: number;
   reviewCount?: number;
+  salesCount?: number;
+  salesRevenue?: number;
   createdAt: string;
   updatedAt?: string;
 }
@@ -78,6 +86,8 @@ export interface Review {
   reviewer?: { name: string; profileImage?: string };
   ownerId: string;
   listingId: string;
+  listingTitle?: string;
+  listing?: { id: string; title: string; image?: string } | null;
   rating: number;
   comment: string;
   createdAt: string;
@@ -100,6 +110,9 @@ export interface Order {
   contactNumber?: string;
   notes?: string;
   review?: Review | null;
+  paidAt?: string;
+  shippedAt?: string;
+  deliveredAt?: string;
   createdAt: string;
   updatedAt?: string;
 }

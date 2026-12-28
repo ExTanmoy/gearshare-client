@@ -26,14 +26,19 @@ export function ProfileView() {
     if (!profile) return;
     setBusy(true);
     try {
+      const payload: Record<string, string> = {
+        name: profile.name,
+        profileImage: profile.profileImage,
+        phone: profile.phone,
+        address: profile.address,
+      };
+      if (profile.role === "owner") {
+        payload.businessName = profile.businessName || "";
+        payload.businessDescription = profile.businessDescription || "";
+      }
       const res = await apiFetch<{ profile: UserProfile }>("/api/auth/profile", {
         method: "PATCH",
-        body: {
-          name: profile.name,
-          profileImage: profile.profileImage,
-          phone: profile.phone,
-          address: profile.address,
-        },
+        body: payload,
       });
       setProfile(res.profile);
       toast.success("Profile updated successfully.");
@@ -149,6 +154,36 @@ export function ProfileView() {
                 placeholder="Your default shipping address"
               />
             </Field>
+            {profile.role === "owner" && (
+              <>
+                <div className="border-t border-ink/10 pt-5">
+                  <p className="eyebrow text-olive">Owner business details</p>
+                </div>
+                <Field label="Business name">
+                  <input
+                    className="form-control"
+                    value={profile.businessName || ""}
+                    onChange={(e) =>
+                      setProfile({ ...profile, businessName: e.target.value })
+                    }
+                    placeholder="e.g. Dhaka Camera Hub"
+                  />
+                </Field>
+                <Field label="Business description">
+                  <textarea
+                    className="form-control min-h-24"
+                    value={profile.businessDescription || ""}
+                    onChange={(e) =>
+                      setProfile({
+                        ...profile,
+                        businessDescription: e.target.value,
+                      })
+                    }
+                    placeholder="Describe your shop or equipment specialties…"
+                  />
+                </Field>
+              </>
+            )}
           </div>
           <Button
             type="submit"

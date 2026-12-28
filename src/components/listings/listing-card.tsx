@@ -64,7 +64,7 @@ export function ListingCard({
       </div>
 
       <div className="flex flex-1 flex-col p-5 sm:p-6">
-        <div className="mb-3 flex items-start justify-between gap-3">
+        <div className="mb-2 flex items-start justify-between gap-3">
           <Link href={`/listings/${item.id}`} className="min-w-0 flex-1">
             <h3 className="line-clamp-2 font-heading text-[18px] font-extrabold leading-snug tracking-[-0.03em] text-ink transition-colors group-hover:text-olive">
               {item.title}
@@ -74,6 +74,12 @@ export function ListingCard({
             {formatMoney(item.price)}
           </span>
         </div>
+
+        {item.description && (
+          <p className="mb-3 line-clamp-2 text-xs leading-5 text-muted-foreground">
+            {item.description}
+          </p>
+        )}
 
         <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
           <span className="flex items-center gap-1">
@@ -96,7 +102,7 @@ export function ListingCard({
           href={`/listings/${item.id}`}
           className="mt-auto flex items-center justify-between border-t border-ink/10 pt-4 text-xs font-extrabold uppercase tracking-[0.12em] text-forest transition-colors hover:text-olive"
         >
-          View listing
+          View Details
           <span className="grid size-8 place-items-center rounded-full bg-forest text-lime transition-transform group-hover:translate-x-1">
             <ArrowUpRight size={15} />
           </span>

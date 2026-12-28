@@ -11,11 +11,11 @@ const geistMono = Geist_Mono({ variable: "--font-code", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: {
-    default: "Gearshare — Make room for better work",
-    template: "%s | Gearshare",
+    default: "GearShare — Trusted Second-Hand Gear Marketplace",
+    template: "%s | GearShare",
   },
   description:
-    "A smarter way to rent the equipment you need and keep useful gear in motion.",
+    "Buy and sell verified second-hand equipment, tools, electronics, cameras, and vehicles securely on GearShare.",
 };
 
 export default function RootLayout({

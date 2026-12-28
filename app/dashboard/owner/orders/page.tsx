@@ -1,5 +1,5 @@
-import { OwnerOrdersView } from "@/components/dashboard/owner-views";
+import { redirect } from "next/navigation";
 
-export default function OwnerOrdersPage() {
-  return <OwnerOrdersView />;
+export default function OwnerOrdersRedirect() {
+  redirect("/dashboard/owner/sales");
 }

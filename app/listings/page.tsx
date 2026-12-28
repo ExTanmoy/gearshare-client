@@ -1,7 +1,7 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import { ListingCard } from "@/components/listings/listing-card";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,15 @@ import type { Category, Listing, WishlistEntry } from "@/lib/types";
 
 type ListingResponse = {
   items: Listing[];
-  pagination: { page: number; pages: number; total: number; limit: number };
+  pagination: {
+    page: number;
+    pages: number;
+    totalPages?: number;
+    total: number;
+    totalResults?: number;
+    limit: number;
+    pageSize?: number;
+  };
 };
 
 export default function ListingsPage() {
@@ -31,6 +39,8 @@ export default function ListingsPage() {
 
 function ListingsContent() {
   const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
   const { data: session } = useSession();
 
   const [categories, setCategories] = useState<Category[]>([]);
@@ -42,14 +52,40 @@ function ListingsContent() {
   const [categoryId, setCategoryId] = useState(
     () => searchParams.get("categoryId") || "all",
   );
-  const [condition, setCondition] = useState("all");
-  const [location, setLocation] = useState("");
-  const [minPrice, setMinPrice] = useState("");
-  const [maxPrice, setMaxPrice] = useState("");
-  const [sort, setSort] = useState("recent");
-  const [page, setPage] = useState(1);
+  const [condition, setCondition] = useState(
+    () => searchParams.get("condition") || "all",
+  );
+  const [location, setLocation] = useState(
+    () => searchParams.get("location") || "",
+  );
+  const [minPrice, setMinPrice] = useState(
+    () => searchParams.get("minPrice") || "",
+  );
+  const [maxPrice, setMaxPrice] = useState(
+    () => searchParams.get("maxPrice") || "",
+  );
+  const [sort, setSort] = useState(() => searchParams.get("sort") || "recent");
+  const [page, setPage] = useState(() =>
+    Math.max(1, Number(searchParams.get("page")) || 1),
+  );
   const [pages, setPages] = useState(1);
   const [total, setTotal] = useState(0);
+  const lastUrlRef = useRef<string>(searchParams.toString());
+
+  // Sync incoming URL changes (e.g. header search or category links)
+  useEffect(() => {
+    const incoming = searchParams.toString();
+    if (incoming === lastUrlRef.current) return;
+    lastUrlRef.current = incoming;
+    setSearch(searchParams.get("search") || "");
+    setCategoryId(searchParams.get("categoryId") || "all");
+    setCondition(searchParams.get("condition") || "all");
+    setLocation(searchParams.get("location") || "");
+    setMinPrice(searchParams.get("minPrice") || "");
+    setMaxPrice(searchParams.get("maxPrice") || "");
+    setSort(searchParams.get("sort") || "recent");
+    setPage(Math.max(1, Number(searchParams.get("page")) || 1));
+  }, [searchParams]);
 
   useEffect(() => {
     apiFetch<{ categories: Category[] }>("/api/categories", {
@@ -61,9 +97,7 @@ function ListingsContent() {
 
   useEffect(() => {
     let cancelled = false;
-    if (!session) {
-      return;
-    }
+    if (!session) return;
     apiFetch<{ items: WishlistEntry[] }>("/api/wishlist")
       .then((res) => {
         if (!cancelled) {
@@ -93,6 +127,25 @@ function ListingsContent() {
   const queryString = query.toString();
   const loading = loadedQuery !== queryString;
 
+  // Push clean filter state back to URL
+  useEffect(() => {
+    const urlParams = new URLSearchParams();
+    if (search.trim()) urlParams.set("search", search.trim());
+    if (categoryId !== "all") urlParams.set("categoryId", categoryId);
+    if (condition !== "all") urlParams.set("condition", condition);
+    if (location.trim()) urlParams.set("location", location.trim());
+    if (minPrice) urlParams.set("minPrice", minPrice);
+    if (maxPrice) urlParams.set("maxPrice", maxPrice);
+    if (sort !== "recent") urlParams.set("sort", sort);
+    if (page > 1) urlParams.set("page", String(page));
+
+    const next = urlParams.toString();
+    if (next !== lastUrlRef.current) {
+      lastUrlRef.current = next;
+      router.replace(next ? `${pathname}?${next}` : pathname, { scroll: false });
+    }
+  }, [search, categoryId, condition, location, minPrice, maxPrice, sort, page, pathname, router]);
+
   useEffect(() => {
     let cancelled = false;
     apiFetch<ListingResponse>(`/api/listings?${queryString}`, {
@@ -101,8 +154,8 @@ function ListingsContent() {
       .then((res) => {
         if (!cancelled) {
           setItems(res.items || []);
-          setPages(res.pagination?.pages || 1);
-          setTotal(res.pagination?.total || 0);
+          setPages(res.pagination?.totalPages || res.pagination?.pages || 1);
+          setTotal(res.pagination?.totalResults ?? res.pagination?.total ?? 0);
         }
       })
       .catch(() => {
@@ -158,7 +211,8 @@ function ListingsContent() {
             Verified gear, <span className="text-lime">ready to go.</span>
           </h1>
           <p className="mt-5 max-w-xl text-sm leading-7 text-white/60">
-            Browse admin-approved listings from verified owners. Filter by category, condition, location, and budget.
+            Browse admin-approved listings from verified owners. Filter by
+            category, condition, location, and budget.
           </p>
         </div>
         <div className="absolute -right-20 -top-56 size-130 rounded-full border-80 border-white/4" />
@@ -259,7 +313,7 @@ function ListingsContent() {
                 <option value="recent">Newest first</option>
                 <option value="price-asc">Price: low to high</option>
                 <option value="price-desc">Price: high to low</option>
-                <option value="popular">Most viewed</option>
+                <option value="popular">Most popular (views)</option>
               </select>
               <button
                 type="button"
@@ -327,7 +381,7 @@ function ListingsContent() {
         )}
 
         {pages > 1 && (
-          <div className="mt-10 flex items-center justify-center gap-2">
+          <div className="mt-10 flex flex-wrap items-center justify-center gap-2">
             <Button
               variant="outline"
               disabled={page <= 1}
@@ -336,9 +390,22 @@ function ListingsContent() {
             >
               Previous
             </Button>
-            <span className="px-3 text-xs font-bold text-muted-foreground">
-              {page} / {pages}
-            </span>
+            {Array.from({ length: pages }, (_, i) => i + 1)
+              .slice(Math.max(0, page - 3), Math.min(pages, page + 2))
+              .map((num) => (
+                <button
+                  key={num}
+                  type="button"
+                  onClick={() => setPage(num)}
+                  className={`grid size-9 place-items-center rounded-full text-xs font-extrabold transition-colors ${
+                    num === page
+                      ? "bg-forest text-white"
+                      : "border border-ink/10 bg-white text-ink hover:bg-sand"
+                  }`}
+                >
+                  {num}
+                </button>
+              ))}
             <Button
               variant="outline"
               disabled={page >= pages}
