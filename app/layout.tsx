@@ -4,6 +4,7 @@ import { ToastProvider } from "@/components/layout/toast-provider";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
 import "./globals.css";
+import Chatbot from "@/components/chatbot/chatbot";
 
 const geist = Geist({ variable: "--font-body", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-code", subsets: ["latin"] });
@@ -27,7 +28,10 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col">
         <SiteHeader />
-        <main className="flex-1">{children}</main>
+        <main className="flex-1">
+          {children}
+          <Chatbot/>
+        </main>
         <SiteFooter />
         <ToastProvider />
       </body>
