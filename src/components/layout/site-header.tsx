@@ -36,16 +36,23 @@ export function SiteHeader() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [liveRole, setLiveRole] = useState<UserRole | null>(null);
+  const [liveRole, setLiveRole] = useState<{
+    userId: string;
+    role: UserRole;
+  } | null>(null);
+  const [signingOut, setSigningOut] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const { data: session, isPending } = useSession();
+  const { data: session, isPending, refetch } = useSession();
 
   useEffect(() => {
-    if (!session) return;
+    if (!session?.user?.id) return;
+    const userId = session.user.id;
     let cancelled = false;
     apiFetch<{ user: { role: UserRole } }>("/api/auth/me")
       .then((res) => {
-        if (!cancelled && res.user?.role) setLiveRole(res.user.role);
+        if (!cancelled && res.user?.role) {
+          setLiveRole({ userId, role: res.user.role });
+        }
       })
       .catch(() => {
         // fallback to session role
@@ -82,7 +89,14 @@ export function SiteHeader() {
     session?.user?.role === "admin" || session?.user?.role === "owner"
       ? session.user.role
       : "customer";
-  const role: UserRole = session ? liveRole || sessionRole : "customer";
+  const resolvedLiveRole =
+    session?.user?.id && liveRole?.userId === session.user.id
+      ? liveRole.role
+      : null;
+  const role: UserRole = session ? resolvedLiveRole || sessionRole : "customer";
+  // While BetterAuth is hydrating or a logout is in flight, render a neutral
+  // placeholder instead of guessing at guest navigation.
+  const authLoading = isPending || signingOut;
 
   const dashboardHref =
     role === "admin"
@@ -92,9 +106,23 @@ export function SiteHeader() {
         : "/dashboard/customer";
 
   async function handleSignOut() {
-    await signOut();
+    if (signingOut) return;
+    setSigningOut(true);
     setMobileOpen(false);
     setMenuOpen(false);
+    try {
+      await signOut({ fetchOptions: { disableSignal: true } });
+      await refetch();
+    } catch {
+      // If logout fails, re-sync with the server so the UI reflects reality.
+      try {
+        await refetch();
+      } catch {
+        // keep the last known state
+      }
+    } finally {
+      setSigningOut(false);
+    }
     router.push("/");
     router.refresh();
   }
@@ -159,8 +187,11 @@ export function SiteHeader() {
         </form>
 
         <div className="hidden items-center gap-2.5 lg:flex">
-          {isPending ? (
-            <div className="h-9 w-28 animate-pulse rounded-full bg-muted" />
+          {authLoading ? (
+            <div
+              className="h-9 w-28 animate-pulse rounded-full bg-muted"
+              aria-label="Loading account"
+            />
           ) : session ? (
             <>
               <NotificationsBell />
@@ -283,7 +314,7 @@ export function SiteHeader() {
         </div>
 
         <div className="flex items-center gap-2 lg:hidden">
-          {session && <NotificationsBell />}
+          {session && !authLoading && <NotificationsBell />}
           <button
             type="button"
             onClick={() => setMobileOpen(!mobileOpen)}
@@ -327,8 +358,40 @@ export function SiteHeader() {
             </nav>
 
             <div className="flex flex-col gap-3 border-t border-ink/10 pt-4">
-              {session ? (
+              {authLoading ? (
+                <div className="space-y-3" aria-hidden="true">
+                  <div className="h-12 animate-pulse rounded-2xl bg-white/80" />
+                  <div className="h-4 w-40 animate-pulse rounded-full bg-white/80" />
+                  <div className="h-4 w-32 animate-pulse rounded-full bg-white/80" />
+                  <div className="h-4 w-36 animate-pulse rounded-full bg-white/80" />
+                  <div className="h-10 w-24 animate-pulse rounded-full bg-white/80" />
+                </div>
+              ) : session ? (
                 <>
+                  <div className="flex items-center gap-3 rounded-2xl border border-ink/10 bg-white px-3 py-2.5">
+                    <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-full bg-sand text-forest">
+                      {session.user.image ? (
+                        <Image
+                          src={session.user.image}
+                          alt={session.user.name || "User"}
+                          width={36}
+                          height={36}
+                          unoptimized
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <UserRound size={17} />
+                      )}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block truncate text-xs font-extrabold text-ink">
+                        {session.user.name || "Member"}
+                      </span>
+                      <span className="mt-0.5 block truncate text-[10px] font-semibold text-muted-foreground">
+                        {session.user.email}
+                      </span>
+                    </span>
+                  </div>
                   <Link
                     onClick={() => setMobileOpen(false)}
                     href={dashboardHref}

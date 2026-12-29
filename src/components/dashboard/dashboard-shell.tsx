@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   ArrowLeft,
@@ -64,14 +64,25 @@ const navigation: Record<UserRole, NavItem[]> = {
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { data: session, isPending } = useSession();
+  const { data: session, isPending, refetch } = useSession();
 
   const [liveRole, setLiveRole] = useState<UserRole | null>(null);
   const [ownerStatus, setOwnerStatus] = useState<OwnerStatus>("none");
   const [roleResolved, setRoleResolved] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const hadSessionRef = useRef(false);
 
   useEffect(() => {
+    if (!isPending && session) hadSessionRef.current = true;
+
     if (!isPending && !session) {
+      if (signingOut) return;
+      // A deliberate logout transitions to the public home page; an
+      // unauthenticated visit goes to Login with a return path.
+      if (hadSessionRef.current) {
+        router.replace("/");
+        return;
+      }
       router.replace(`/login?next=${encodeURIComponent(pathname)}`);
       return;
     }
@@ -102,9 +113,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [isPending, session, router, pathname]);
+  }, [isPending, session, router, pathname, signingOut]);
 
-  if (isPending || !session || !roleResolved) {
+  if (isPending || signingOut || !session || !roleResolved) {
     return (
       <div className="dashboard-layout bg-[#f4f4ef]">
         <div className="hidden w-[252px] shrink-0 animate-pulse bg-forest lg:block" />
@@ -129,8 +140,22 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const links = navigation[role];
 
   async function logout() {
-    await signOut();
-    router.push("/");
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await signOut({ fetchOptions: { disableSignal: true } });
+      await refetch();
+    } catch {
+      // If logout fails, re-sync with the server so the UI reflects reality.
+      try {
+        await refetch();
+      } catch {
+        // keep the last known state
+      }
+    } finally {
+      setSigningOut(false);
+    }
+    router.replace("/");
     router.refresh();
   }
 

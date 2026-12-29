@@ -12,13 +12,14 @@ import {
   UserRound,
 } from "lucide-react";
 import { toast } from "@/lib/toast";
-import { authClient } from "@/lib/auth-client";
+import { authClient, useSession } from "@/lib/auth-client";
 import { AuthCard } from "@/components/auth/auth-card";
 import { Button } from "@/components/ui/button";
 import { ImageUploader } from "@/components/ui/image-uploader";
 
 export default function RegisterPage() {
   const router = useRouter();
+  const { refetch } = useSession();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [image, setImage] = useState("");
@@ -46,13 +47,16 @@ export default function RegisterPage() {
 
     setBusy(true);
     try {
-      const result = await authClient.signUp.email({
-        name,
-        email,
-        password,
-        image: image || undefined,
-        role,
-      });
+      const result = await authClient.signUp.email(
+        {
+          name,
+          email,
+          password,
+          image: image || undefined,
+          role,
+        },
+        { disableSignal: true },
+      );
 
       if (result.error) {
         return toast.error(
@@ -60,12 +64,16 @@ export default function RegisterPage() {
         );
       }
 
+      // Registration signs the user in automatically; sync the shared session
+      // atom before navigating so guest navigation never flashes.
+      await refetch();
+
       toast.success(
         role === "owner"
           ? "Owner account created! Admin approval is required before creating listings."
           : "Welcome to GearShare! Your account is active.",
       );
-      router.push("/dashboard");
+      router.replace("/dashboard");
       router.refresh();
     } catch {
       toast.error(

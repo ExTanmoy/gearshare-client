@@ -4,12 +4,14 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Eye, EyeOff, LockKeyhole, Mail, ShieldCheck } from "lucide-react";
 import { toast } from "@/lib/toast";
-import { authClient } from "@/lib/auth-client";
+import { authClient, useSession } from "@/lib/auth-client";
+import { getSafeNextPath } from "@/lib/auth-redirect";
 import { AuthCard } from "@/components/auth/auth-card";
 import { Button } from "@/components/ui/button";
 
 export default function LoginPage() {
   const router = useRouter();
+  const { refetch } = useSession();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -18,15 +20,21 @@ export default function LoginPage() {
     event.preventDefault();
     setBusy(true);
     try {
-      const result = await authClient.signIn.email({ email, password });
+      const result = await authClient.signIn.email(
+        { email, password },
+        { disableSignal: true },
+      );
       if (result.error)
         return toast.error(
           result.error.message ||
             "Unable to sign in. Please check your details.",
         );
+      // Refresh the shared BetterAuth session atom before navigating so the
+      // Navbar and DashboardShell immediately see the authenticated state.
+      await refetch();
       toast.success("Welcome back to Gearshare.");
-      router.push(
-        new URLSearchParams(window.location.search).get("next") || "/dashboard",
+      router.replace(
+        getSafeNextPath(new URLSearchParams(window.location.search).get("next")),
       );
       router.refresh();
     } catch {
@@ -40,9 +48,9 @@ export default function LoginPage() {
     try {
       const result = await authClient.signIn.social({
         provider: "google",
-        callbackURL:
-          new URLSearchParams(window.location.search).get("next") ||
-          "/dashboard",
+        callbackURL: getSafeNextPath(
+          new URLSearchParams(window.location.search).get("next"),
+        ),
       });
       if (result.error)
         toast.error(
