@@ -4,6 +4,8 @@ import { betterAuth } from "better-auth";
 import { jwt } from "better-auth/plugins";
 import { nextCookies } from "better-auth/next-js";
 
+import { attachDatabasePool } from "@vercel/functions";
+
 const mongoUri = process.env.MONGODB_URI;
 if (!mongoUri) throw new Error("MONGODB_URI is required for Better Auth.");
 
@@ -12,17 +14,28 @@ const globalForMongo = globalThis as typeof globalThis & {
 };
 
 // Reuse a single MongoClient across HMR reloads and serverless invocations to prevent MongoTopologyClosedError
+const existingClient = globalForMongo.gearshareAuthMongo;
+
 const client =
-  globalForMongo.gearshareAuthMongo ??
+  existingClient ??
   new MongoClient(mongoUri, {
     maxPoolSize: 10,
-    minPoolSize: 1,
+    minPoolSize: 0,
+    maxIdleTimeMS: 5000,
     serverSelectionTimeoutMS: 10_000,
     connectTimeoutMS: 10_000,
     socketTimeoutMS: 45_000,
     retryWrites: true,
     retryReads: true,
   });
+
+if (!existingClient) {
+  // globalForMongo.gearshareAuthMongo = client;
+
+  if (process.env.VERCEL) {
+    attachDatabasePool(client);
+  }
+}
 
 globalForMongo.gearshareAuthMongo = client;
 
