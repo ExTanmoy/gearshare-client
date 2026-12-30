@@ -438,7 +438,7 @@ export function CustomerOrdersView() {
                       Pay now ↗
                     </Link>
                   )}
-                  {["shipped", "confirmed"].includes(order.status) && (
+                  {order.status === "shipped" && (
                     <button
                       type="button"
                       onClick={() => setConfirmState({ id: order.id, action: "deliver" })}
@@ -851,7 +851,7 @@ export function CustomerOrderDetailsView({ orderId }: { orderId: string }) {
           </div>
 
           <div className="mt-7 flex flex-wrap gap-3 border-t border-ink/10 pt-5">
-            {["shipped", "confirmed"].includes(order.status) && (
+            {order.status === "shipped" && (
               <Button
                 type="button"
                 onClick={() => setDeliverConfirmOpen(true)}
