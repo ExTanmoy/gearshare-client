@@ -13,7 +13,6 @@ The frontend solves the trust problem in peer-to-peer equipment trading: listing
 - [Live Website](#live-website)
 - [Key Features](#key-features)
 - [User Roles and Permissions](#user-roles-and-permissions)
-- [Test Credentials](#test-credentials)
 - [Technology Stack](#technology-stack)
 - [NPM Packages Used](#npm-packages-used)
 - [Installation and Local Setup](#installation-and-local-setup)
@@ -133,20 +132,6 @@ Role names are defined in `src/lib/types.ts` as `customer | owner | admin`; owne
 | **Admin** | Full platform moderation: analytics overview; user search/role changes/ban-unban; owner management; owner application approval/rejection; category CRUD; listing approval, rejection, featuring, removal, and search/filter/sort; order search/filter/detail/status and refund handling; payment ledger viewing; review moderation/deletion. Routes under `/dashboard/admin/*`. |
 
 Role checks are enforced on the backend REST API as well; UI hiding and route checks are convenience layers, not the sole security boundary.
-
----
-
-## Test Credentials
-
-The backend includes a **development-only seed script** (`gearshare-server/src/scripts/seed.dev.js`) that creates three default test accounts through BetterAuth. Start the frontend development server first, then run `npm run seed` in `gearshare-server`.
-
-| Role | Email | Password |
-|---|---|---|
-| Customer | `customer@gearshare.dev` | `Customer@1234` |
-| Owner (approved) | `owner@gearshare.dev` | `Owner@1234` |
-| Admin | `admin@gearshare.dev` | `Admin@1234` |
-
-> These credentials were verified against `gearshare-server/src/scripts/seed.dev.js`. They are local development seed defaults only, can be overridden with `SEED_*` environment variables in the backend, and have not been verified against the deployed production site. No production credentials are stored in the frontend repository.
 
 ---
 
@@ -274,19 +259,6 @@ npm run dev
 ```
 
 Open <http://localhost:3000> in your browser. Roles are resolved from the backend after sign-in, and protected routes require authentication.
-
-### 6. Seed local demo accounts (optional, separate terminal)
-
-The backend seed script registers demo accounts by calling the frontend BetterAuth API, so start the frontend dev server first and keep it running while seeding. From the repository root, in another terminal:
-
-```bash
-cd gearshare-server
-npm run seed
-```
-
-The seed command also ensures default categories and indexes exist. It refuses to run when `NODE_ENV=production` unless `ALLOW_DEV_SEED=true` is set.
-
----
 
 ## Environment Variables
 

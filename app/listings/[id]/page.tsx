@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import {
   ArrowLeft,
   Eye,
@@ -37,36 +37,50 @@ export default function ListingDetailPage() {
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const loadData = useCallback(async () => {
-    try {
-      const [listingRes, reviewRes] = await Promise.all([
-        apiFetch<{ item: Listing }>(`/api/listings/${params.id}`, {
-          authenticated: Boolean(session),
-        }),
-        apiFetch<{ reviews: Review[] }>(`/api/reviews/listing/${params.id}`, {
-          authenticated: false,
-        }),
-      ]);
-      setItem(listingRes.item);
-      setReviews(reviewRes.reviews || []);
-    } catch {
-      setItem(null);
-    } finally {
-      setLoading(false);
-    }
+  useEffect(() => {
+    const controller = new AbortController();
+
+    Promise.all([
+      apiFetch<{ item: Listing }>(`/api/listings/${params.id}`, {
+        authenticated: Boolean(session),
+        signal: controller.signal,
+      }),
+      apiFetch<{ reviews: Review[] }>(`/api/reviews/listing/${params.id}`, {
+        authenticated: false,
+        signal: controller.signal,
+      }),
+    ])
+      .then(([listingRes, reviewRes]) => {
+        if (controller.signal.aborted) return;
+        setItem(listingRes.item);
+        setReviews(reviewRes.reviews || []);
+      })
+      .catch(() => {
+        if (controller.signal.aborted) return;
+        setItem(null);
+      })
+      .finally(() => {
+        if (controller.signal.aborted) return;
+        setLoading(false);
+      });
+
+    return () => controller.abort();
   }, [params.id, session]);
 
   useEffect(() => {
-    void loadData();
-  }, [loadData]);
-
-  useEffect(() => {
     if (!session) return;
-    apiFetch<{ items: WishlistEntry[] }>("/api/wishlist")
-      .then((res) =>
-        setWishlisted((res.items || []).some((w) => w.listingId === params.id)),
-      )
+    const controller = new AbortController();
+
+    apiFetch<{ items: WishlistEntry[] }>("/api/wishlist", {
+      signal: controller.signal,
+    })
+      .then((res) => {
+        if (controller.signal.aborted) return;
+        setWishlisted((res.items || []).some((w) => w.listingId === params.id));
+      })
       .catch(() => {});
+
+    return () => controller.abort();
   }, [session, params.id]);
 
   async function toggleWishlist() {
