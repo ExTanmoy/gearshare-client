@@ -162,7 +162,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="dashboard-layout bg-[#f4f4ef]">
       <aside className="dashboard-sidebar">
-        <Link href="/" className="mb-8 flex items-center gap-3 px-2">
+        <Link href="/" className="mb-8 flex shrink-0 items-center gap-3 px-2">
           <span className="grid size-10 place-items-center rounded-xl bg-lime text-forest">
             <Package size={20} />
           </span>
@@ -170,10 +170,10 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             gearshare<span className="text-lime">.</span>
           </span>
         </Link>
-        <div className="mb-4 px-3">
+        <div className="dashboard-sidebar-eyebrow mb-4 shrink-0 px-3">
           <p className="eyebrow text-white/35">Workspace</p>
         </div>
-        <nav className="space-y-1" aria-label="Dashboard navigation">
+        <nav className="shrink-0 space-y-1" aria-label="Dashboard navigation">
           {links.map((link) => {
             const Icon = link.icon;
             const active = link.exact
@@ -193,7 +193,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           })}
         </nav>
 
-        <div className="mt-8 rounded-2xl border border-white/10 bg-white/5 p-4">
+        <div className="dashboard-sidebar-card mt-8 shrink-0 rounded-2xl border border-white/10 bg-white/5 p-4">
           <div className="flex size-9 items-center justify-center rounded-xl bg-lime/20 text-lime">
             <ShieldCheck size={18} />
           </div>
@@ -235,7 +235,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      <div className="min-w-0 flex-1">
+      <div className="dashboard-main">
         <header className="dashboard-topbar">
           <div>
             <p className="eyebrow text-olive">GearShare workspace</p>
