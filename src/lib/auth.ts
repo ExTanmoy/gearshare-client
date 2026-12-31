@@ -30,7 +30,32 @@ const client =
   });
 
 if (!existingClient) {
-  // globalForMongo.gearshareAuthMongo = client;
+  client.on("serverHeartbeatFailed", (event) => {
+    console.error("[MongoDB] Heartbeat Failed:", {
+      address: event.connectionId,
+      duration: event.duration,
+      error: event.failure?.message,
+    });
+  });
+
+  client.on("topologyDescriptionChanged", (event) => {
+    console.warn("[MongoDB] Topology Changed:", {
+      from: event.previousDescription.type,
+      to: event.newDescription.type,
+      servers: Array.from(
+        event.newDescription.servers,
+        ([address, server]) => ({
+          address,
+          type: server.type,
+          error: server.error?.message,
+        }),
+      ),
+    });
+  });
+
+  client.on("topologyClosed", () => {
+    console.error("[MongoDB] Topology Closed!");
+  });
 
   if (process.env.VERCEL) {
     attachDatabasePool(client);
