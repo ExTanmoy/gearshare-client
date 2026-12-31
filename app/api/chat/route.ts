@@ -2,7 +2,7 @@ import { GoogleGenAI } from "@google/genai";
 import { NextRequest, NextResponse } from "next/server";
 import { headers } from "next/headers";
 
-import { auth } from "@/lib/auth";
+import { auth, ensureAuthMongoConnection } from "@/lib/auth";
 import { WEBSITE_CONTEXT } from "@/lib/ai/website-context";
 
 export const runtime = "nodejs";
@@ -10,6 +10,7 @@ export const runtime = "nodejs";
 export async function POST(request: NextRequest) {
   try {
     if (process.env.CHATBOT_REQUIRE_AUTH === "true") {
+      await ensureAuthMongoConnection();
       const session = await auth.api.getSession({
         headers: await headers(),
       });

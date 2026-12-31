@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionCookie } from "better-auth/cookies";
-import { auth } from "@/lib/auth";
+import { auth, ensureAuthMongoConnection } from "@/lib/auth";
 import {
   getSafeNextPath,
   isGuestOnlyRoute,
@@ -8,6 +8,7 @@ import {
 
 async function getVerifiedSession(request: NextRequest) {
   try {
+    await ensureAuthMongoConnection();
     return await auth.api.getSession({ headers: request.headers });
   } catch {
     return null;

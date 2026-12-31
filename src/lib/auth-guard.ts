@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getSessionCookie } from "better-auth/cookies";
-import { auth } from "@/lib/auth";
+import { auth, ensureAuthMongoConnection } from "@/lib/auth";
 import { DEFAULT_AUTHENTICATED_ROUTE } from "@/lib/auth-redirect";
 
 /**
@@ -17,6 +17,7 @@ export async function redirectAuthenticatedUsers() {
 
   let session = null;
   try {
+    await ensureAuthMongoConnection();
     session = await auth.api.getSession({ headers: requestHeaders });
   } catch {
     // If the auth service is temporarily unavailable, let the guest page render
